@@ -47,7 +47,15 @@ let pointerDownPosition: THREE.Vector2 | null = null
 const clickMoveThreshold = 6
 
 const deviceInfos: Record<
-  'air-conditioner-1' | 'air-conditioner-2' | 'gas-leak-screen' | 'temperature-humidity-screen' | 'exhaust-fan',
+  | 'air-conditioner-1'
+  | 'air-conditioner-2'
+  | 'gas-leak-screen'
+  | 'temperature-humidity-screen'
+  | 'exhaust-fan'
+  | 'gas-analyzer'
+  | 'other-analyzer'
+  | 'particle-analyzer'
+  | 'quality-control-unit',
   DeviceInfo
 > = {
   'air-conditioner-1': {
@@ -64,6 +72,26 @@ const deviceInfos: Record<
     name: '排风扇',
     status: '运行',
     temperature: '转速正常',
+  },
+  'gas-analyzer': {
+    name: '气体分析仪',
+    status: '离线',
+    temperature: 'SO₂ 3 ug/m³ / CO 1 mg/m³ / O₃ 152 ug/m³',
+  },
+  'other-analyzer': {
+    name: '其他',
+    status: '离线',
+    temperature: 'PM₁₀ - ug/m³',
+  },
+  'particle-analyzer': {
+    name: '颗粒物分析仪',
+    status: '离线',
+    temperature: 'PM₂.₅ -',
+  },
+  'quality-control-unit': {
+    name: '质控单元',
+    status: '在线',
+    temperature: 'SO₂ / CO / NO₂ / O₃ 正常',
   },
   'gas-leak-screen': {
     name: '标气泄露',
@@ -258,6 +286,164 @@ function createExhaustFan() {
   return fan
 }
 
+function createQualityControlUnit(x: number) {
+  const unit = new THREE.Group()
+  unit.name = 'quality-control-unit'
+  unit.userData.kind = 'device'
+  unit.userData.deviceInfo = deviceInfos['quality-control-unit']
+
+  const z = -1.18
+  const body = createBox('quality-control-unit-body', [0.76, 1.18, 0.32], [x, 0.67, z], 0xf4f7f8)
+  const header = createBox('quality-control-unit-header', [0.64, 0.16, 0.04], [x, 1.16, z + 0.18], 0xffffff)
+  const topCap = createBox('quality-control-unit-top-cap', [0.32, 0.1, 0.16], [x - 0.22, 1.31, z], 0x27323c)
+  const topLight = createBox('quality-control-unit-top-light', [0.16, 0.04, 0.04], [x - 0.22, 1.29, z + 0.1], 0x22c55e)
+  const upperDoor = createBox('quality-control-unit-upper-door', [0.64, 0.34, 0.03], [x, 0.62, z + 0.18], 0xe8ebef)
+  const lowerDoor = createBox('quality-control-unit-lower-door', [0.64, 0.34, 0.03], [x, 0.26, z + 0.18], 0xe8ebef)
+  const upperHandle = createBox('quality-control-unit-upper-handle', [0.04, 0.12, 0.02], [x + 0.28, 0.62, z + 0.21], 0x9aa5ad)
+  const lowerHandle = createBox('quality-control-unit-lower-handle', [0.04, 0.12, 0.02], [x + 0.28, 0.26, z + 0.21], 0x9aa5ad)
+  const leftFoot = createBox('quality-control-unit-left-foot', [0.08, 0.08, 0.08], [x - 0.28, 0.04, z + 0.08], 0x7b8790)
+  const rightFoot = createBox('quality-control-unit-right-foot', [0.08, 0.08, 0.08], [x + 0.28, 0.04, z + 0.08], 0x7b8790)
+
+  unit.add(body, header, topCap, topLight, upperDoor, lowerDoor, upperHandle, lowerHandle, leftFoot, rightFoot)
+
+  ;[
+    [x - 0.18, 0.99],
+    [x + 0.18, 0.99],
+    [x - 0.18, 0.86],
+    [x + 0.18, 0.86],
+  ].forEach(([buttonX, buttonY], index) => {
+    const buttonBase = createBox(`quality-control-unit-button-${index + 1}`, [0.24, 0.08, 0.04], [buttonX, buttonY, z + 0.18], 0xffffff)
+    const buttonMark = createBox(
+      `quality-control-unit-button-mark-${index + 1}`,
+      [0.07, 0.04, 0.02],
+      [buttonX + 0.07, buttonY, z + 0.21],
+      0x22c55e,
+    )
+    unit.add(buttonBase, buttonMark)
+  })
+
+  unit.traverse((object) => {
+    object.userData.kind = 'device'
+    object.userData.deviceInfo = deviceInfos['quality-control-unit']
+  })
+
+  return unit
+}
+
+function createParticleAnalyzer(x: number) {
+  const analyzer = new THREE.Group()
+  analyzer.name = 'particle-analyzer'
+  analyzer.userData.kind = 'device'
+  analyzer.userData.deviceInfo = deviceInfos['particle-analyzer']
+
+  const z = -1.18
+  const body = createBox('particle-analyzer-body', [0.76, 1.48, 0.32], [x, 0.82, z], 0xf4f7f8)
+  const header = createBox('particle-analyzer-header', [0.64, 0.18, 0.04], [x, 1.45, z + 0.18], 0xffffff)
+  const topCap = createBox('particle-analyzer-top-cap', [0.32, 0.12, 0.18], [x - 0.22, 1.62, z], 0x27323c)
+  const topLight = createBox('particle-analyzer-top-light', [0.16, 0.04, 0.04], [x - 0.22, 1.6, z + 0.1], 0x22c55e)
+  const panel = createBox('particle-analyzer-panel', [0.58, 0.28, 0.04], [x, 1.15, z + 0.18], 0xd9d9d9)
+  const valueBar = createBox('particle-analyzer-value', [0.18, 0.04, 0.02], [x + 0.08, 1.15, z + 0.21], 0x25313d)
+  const upperDoor = createBox('particle-analyzer-upper-door', [0.64, 0.32, 0.03], [x, 0.82, z + 0.18], 0xe8ebef)
+  const middleDoor = createBox('particle-analyzer-middle-door', [0.64, 0.32, 0.03], [x, 0.5, z + 0.18], 0xe8ebef)
+  const lowerDoor = createBox('particle-analyzer-lower-door', [0.64, 0.32, 0.03], [x, 0.18, z + 0.18], 0xe8ebef)
+  const middleHandle = createBox('particle-analyzer-middle-handle', [0.04, 0.1, 0.02], [x - 0.28, 0.5, z + 0.21], 0x9aa5ad)
+  const lowerHandle = createBox('particle-analyzer-lower-handle', [0.04, 0.1, 0.02], [x - 0.28, 0.18, z + 0.21], 0x9aa5ad)
+  const leftFoot = createBox('particle-analyzer-left-foot', [0.08, 0.08, 0.08], [x - 0.28, 0.04, z + 0.08], 0x7b8790)
+  const rightFoot = createBox('particle-analyzer-right-foot', [0.08, 0.08, 0.08], [x + 0.28, 0.04, z + 0.08], 0x7b8790)
+
+  analyzer.add(
+    body,
+    header,
+    topCap,
+    topLight,
+    panel,
+    valueBar,
+    upperDoor,
+    middleDoor,
+    lowerDoor,
+    middleHandle,
+    lowerHandle,
+    leftFoot,
+    rightFoot,
+  )
+
+  analyzer.traverse((object) => {
+    object.userData.kind = 'device'
+    object.userData.deviceInfo = deviceInfos['particle-analyzer']
+  })
+
+  return analyzer
+}
+
+function createGasAnalyzer(x: number) {
+  const analyzer = new THREE.Group()
+  analyzer.name = 'gas-analyzer'
+  analyzer.userData.kind = 'device'
+  analyzer.userData.deviceInfo = deviceInfos['gas-analyzer']
+
+  const z = -1.18
+  const body = createBox('gas-analyzer-body', [0.76, 1.48, 0.32], [x, 0.82, z], 0xf4f7f8)
+  const header = createBox('gas-analyzer-header', [0.64, 0.18, 0.04], [x, 1.45, z + 0.18], 0xffffff)
+  const topCap = createBox('gas-analyzer-top-cap', [0.32, 0.12, 0.18], [x - 0.22, 1.62, z], 0x27323c)
+  const topLight = createBox('gas-analyzer-top-light', [0.16, 0.04, 0.04], [x - 0.22, 1.6, z + 0.1], 0x22c55e)
+  const leftFoot = createBox('gas-analyzer-left-foot', [0.08, 0.08, 0.08], [x - 0.28, 0.04, z + 0.08], 0x7b8790)
+  const rightFoot = createBox('gas-analyzer-right-foot', [0.08, 0.08, 0.08], [x + 0.28, 0.04, z + 0.08], 0x7b8790)
+
+  analyzer.add(body, header, topCap, topLight, leftFoot, rightFoot)
+
+  ;[1.12, 0.78, 0.44].forEach((y, index) => {
+    const panel = createBox(`gas-analyzer-panel-${index + 1}`, [0.58, 0.26, 0.04], [x, y, z + 0.18], 0xd9d9d9)
+    const valueBar = createBox(`gas-analyzer-value-${index + 1}`, [0.18, 0.04, 0.02], [x + 0.08, y, z + 0.21], 0x25313d)
+    analyzer.add(panel, valueBar)
+  })
+
+  analyzer.traverse((object) => {
+    object.userData.kind = 'device'
+    object.userData.deviceInfo = deviceInfos['gas-analyzer']
+  })
+
+  return analyzer
+}
+
+function createOtherAnalyzer(x: number) {
+  const analyzer = new THREE.Group()
+  analyzer.name = 'other-analyzer'
+  analyzer.userData.kind = 'device'
+  analyzer.userData.deviceInfo = deviceInfos['other-analyzer']
+
+  const z = -1.18
+  const body = createBox('other-analyzer-body', [0.76, 1.48, 0.32], [x, 0.82, z], 0xf4f7f8)
+  const header = createBox('other-analyzer-header', [0.64, 0.18, 0.04], [x, 1.45, z + 0.18], 0xffffff)
+  const topPanel = createBox('other-analyzer-panel', [0.58, 0.28, 0.04], [x, 1.15, z + 0.18], 0xd9d9d9)
+  const valueBar = createBox('other-analyzer-value', [0.18, 0.04, 0.02], [x + 0.08, 1.15, z + 0.21], 0x25313d)
+  const upperDoor = createBox('other-analyzer-upper-door', [0.64, 0.42, 0.03], [x, 0.78, z + 0.18], 0xe8ebef)
+  const lowerDoor = createBox('other-analyzer-lower-door', [0.64, 0.42, 0.03], [x, 0.34, z + 0.18], 0xe8ebef)
+  const upperHandle = createBox('other-analyzer-upper-handle', [0.04, 0.12, 0.02], [x - 0.28, 0.78, z + 0.21], 0x9aa5ad)
+  const lowerHandle = createBox('other-analyzer-lower-handle', [0.04, 0.12, 0.02], [x - 0.28, 0.34, z + 0.21], 0x9aa5ad)
+  const leftFoot = createBox('other-analyzer-left-foot', [0.08, 0.08, 0.08], [x - 0.28, 0.04, z + 0.08], 0x7b8790)
+  const rightFoot = createBox('other-analyzer-right-foot', [0.08, 0.08, 0.08], [x + 0.28, 0.04, z + 0.08], 0x7b8790)
+
+  analyzer.add(
+    body,
+    header,
+    topPanel,
+    valueBar,
+    upperDoor,
+    lowerDoor,
+    upperHandle,
+    lowerHandle,
+    leftFoot,
+    rightFoot,
+  )
+
+  analyzer.traverse((object) => {
+    object.userData.kind = 'device'
+    object.userData.deviceInfo = deviceInfos['other-analyzer']
+  })
+
+  return analyzer
+}
+
 function buildInsideScene() {
   clearScene()
   scene.background = new THREE.Color(0xeef4f8)
@@ -278,13 +464,31 @@ function buildInsideScene() {
   const leftAirConditioner = createAirConditioner('air-conditioner-1', -1.6)
   const rightAirConditioner = createAirConditioner('air-conditioner-2', 1.6)
   const exhaustFan = createExhaustFan()
+  const qualityControlUnit = createQualityControlUnit(0.35)
+  const particleAnalyzer = createParticleAnalyzer(1.2)
+  const gasAnalyzer = createGasAnalyzer(2.05)
+  const otherAnalyzer = createOtherAnalyzer(2.9)
   const gasLeakScreen = createDeviceScreen('gas-leak-screen', -1.6)
   const temperatureHumidityScreen = createDeviceScreen('temperature-humidity-screen', 1.6)
-  scene.add(leftAirConditioner, rightAirConditioner, exhaustFan, gasLeakScreen, temperatureHumidityScreen)
+  scene.add(
+    leftAirConditioner,
+    rightAirConditioner,
+    exhaustFan,
+    qualityControlUnit,
+    particleAnalyzer,
+    gasAnalyzer,
+    otherAnalyzer,
+    gasLeakScreen,
+    temperatureHumidityScreen,
+  )
   clickableObjects.push(
     leftAirConditioner,
     rightAirConditioner,
     exhaustFan,
+    qualityControlUnit,
+    particleAnalyzer,
+    gasAnalyzer,
+    otherAnalyzer,
     gasLeakScreen,
     temperatureHumidityScreen,
   )
