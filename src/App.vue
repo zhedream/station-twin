@@ -11,6 +11,24 @@ type DeviceInfo = {
   temperature: string
 }
 
+type CameraView = {
+  position: [number, number, number]
+  target: [number, number, number]
+}
+
+const defaultCameraViews: Record<ViewMode, CameraView> = {
+  outside: {
+    position: [0, 4.1, 8.5],
+    target: [0, 1.2, 0],
+  },
+  inside: {
+    position: [0, 3.4, 6.4],
+    target: [0, 1.2, -0.2],
+  },
+}
+
+const cameraViews: Record<ViewMode, CameraView> = structuredClone(defaultCameraViews)
+
 const viewport = ref<HTMLDivElement | null>(null)
 const viewMode = ref<ViewMode>('outside')
 const selectedDevice = ref<DeviceInfo | null>(null)
@@ -25,6 +43,8 @@ let controls: OrbitControls
 let animationId = 0
 let resizeObserver: ResizeObserver | undefined
 let clickableObjects: THREE.Object3D[] = []
+let pointerDownPosition: THREE.Vector2 | null = null
+const clickMoveThreshold = 6
 
 const airConditionerInfo: DeviceInfo = {
   name: '壁挂空调',
@@ -52,6 +72,20 @@ function createBox(
   mesh.castShadow = true
   mesh.receiveShadow = true
   return mesh
+}
+
+function saveCurrentCameraView() {
+  cameraViews[viewMode.value] = {
+    position: camera.position.toArray() as [number, number, number],
+    target: controls.target.toArray() as [number, number, number],
+  }
+}
+
+function applyCameraView(mode: ViewMode) {
+  const cameraView = cameraViews[mode]
+  camera.position.set(...cameraView.position)
+  controls.target.set(...cameraView.target)
+  controls.update()
 }
 
 function addLights() {
@@ -86,10 +120,10 @@ function buildOutsideScene() {
   station.name = 'station'
   station.userData.kind = 'station'
 
-  const body = createBox('station-body', [5.4, 2.8, 3.6], [0, 1.4, 0], 0xe7eaec)
-  const roof = createBox('station-roof', [6, 0.35, 4.2], [0, 2.98, 0], 0x76808c)
-  const door = createBox('station-door', [1, 1.8, 0.06], [0, 0.9, 1.83], 0x5f6d7b)
-  const step = createBox('station-step', [1.4, 0.18, 0.7], [0, 0.09, 2.25], 0xb8c0c7)
+  const body = createBox('station-body', [7.8, 2.8, 3.8], [0, 1.4, 0], 0xe7eaec)
+  const roof = createBox('station-roof', [8.4, 0.35, 4.4], [0, 2.98, 0], 0x76808c)
+  const door = createBox('station-door', [1, 1.8, 0.06], [0, 0.9, 1.94], 0x5f6d7b)
+  const step = createBox('station-step', [1.4, 0.18, 0.7], [0, 0.09, 2.35], 0xb8c0c7)
 
   station.add(body, roof, door, step)
   station.traverse((object) => {
@@ -106,9 +140,7 @@ function buildOutsideScene() {
   path.position.set(0, 0.01, 4)
   scene.add(path)
 
-  camera.position.set(6, 4.2, 6)
-  controls.target.set(0, 1.2, 0)
-  controls.update()
+  applyCameraView('outside')
 }
 
 function buildInsideScene() {
@@ -116,29 +148,29 @@ function buildInsideScene() {
   scene.background = new THREE.Color(0xeef4f8)
 
   const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(5.2, 4.2),
+    new THREE.PlaneGeometry(7.4, 3.4),
     new THREE.MeshStandardMaterial({ color: 0xc9d0d2, roughness: 0.85 }),
   )
   floor.rotation.x = -Math.PI / 2
   floor.receiveShadow = true
   scene.add(floor)
 
-  const backWall = createBox('back-wall', [5.2, 2.8, 0.12], [0, 1.4, -2.1], 0xe9edf0)
-  const leftWall = createBox('left-wall', [0.12, 2.8, 4.2], [-2.6, 1.4, 0], 0xdfe6ea)
-  const rightWall = createBox('right-wall', [0.12, 2.8, 4.2], [2.6, 1.4, 0], 0xdfe6ea)
+  const backWall = createBox('back-wall', [7.4, 2.8, 0.12], [0, 1.4, -1.7], 0xe9edf0)
+  const leftWall = createBox('left-wall', [0.12, 2.8, 3.4], [-3.7, 1.4, 0], 0xdfe6ea)
+  const rightWall = createBox('right-wall', [0.12, 2.8, 3.4], [3.7, 1.4, 0], 0xdfe6ea)
   scene.add(backWall, leftWall, rightWall)
 
   const airConditioner = new THREE.Group()
   airConditioner.name = 'air-conditioner'
   airConditioner.userData.kind = 'air-conditioner'
 
-  const unit = createBox('air-conditioner-unit', [1.6, 0.42, 0.34], [0, 2.1, -1.94], 0xf6f7f4)
-  const vent = createBox('air-conditioner-vent', [1.35, 0.06, 0.04], [0, 1.92, -1.74], 0x9fa8ad)
+  const unit = createBox('air-conditioner-unit', [1.6, 0.42, 0.34], [0, 2.1, -1.54], 0xf6f7f4)
+  const vent = createBox('air-conditioner-vent', [1.35, 0.06, 0.04], [0, 1.92, -1.34], 0x9fa8ad)
   const statusLight = new THREE.Mesh(
     new THREE.SphereGeometry(0.055, 16, 12),
     new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x0a8f3d, emissiveIntensity: 1.2 }),
   )
-  statusLight.position.set(0.62, 2.14, -1.73)
+  statusLight.position.set(0.62, 2.14, -1.33)
 
   airConditioner.add(unit, vent, statusLight)
   airConditioner.traverse((object) => {
@@ -147,25 +179,37 @@ function buildInsideScene() {
   scene.add(airConditioner)
   clickableObjects.push(airConditioner)
 
-  camera.position.set(1.5, 1.85, 1.8)
-  controls.target.set(0, 1.7, -1.75)
-  controls.update()
+  applyCameraView('inside')
 }
 
 function enterInside() {
+  saveCurrentCameraView()
   viewMode.value = 'inside'
   selectedDevice.value = null
   buildInsideScene()
 }
 
 function enterOutside() {
+  saveCurrentCameraView()
   viewMode.value = 'outside'
   selectedDevice.value = null
   buildOutsideScene()
 }
 
+function onPointerDown(event: PointerEvent) {
+  pointerDownPosition = new THREE.Vector2(event.clientX, event.clientY)
+}
+
 function onSceneClick(event: MouseEvent) {
   if (!viewport.value) return
+
+  if (pointerDownPosition) {
+    const pointerUpPosition = new THREE.Vector2(event.clientX, event.clientY)
+    const moveDistance = pointerDownPosition.distanceTo(pointerUpPosition)
+    pointerDownPosition = null
+
+    if (moveDistance > clickMoveThreshold) return
+  }
 
   const bounds = viewport.value.getBoundingClientRect()
   const pointer = new THREE.Vector2(
@@ -228,6 +272,7 @@ function initScene() {
   controls.minDistance = 2.5
   controls.maxDistance = 12
 
+  viewport.value.addEventListener('pointerdown', onPointerDown)
   viewport.value.addEventListener('click', onSceneClick)
   resizeObserver = new ResizeObserver(resizeRenderer)
   resizeObserver.observe(viewport.value)
@@ -242,6 +287,7 @@ onMounted(initScene)
 onBeforeUnmount(() => {
   cancelAnimationFrame(animationId)
   resizeObserver?.disconnect()
+  viewport.value?.removeEventListener('pointerdown', onPointerDown)
   viewport.value?.removeEventListener('click', onSceneClick)
   controls?.dispose()
   renderer?.dispose()
@@ -261,13 +307,14 @@ onBeforeUnmount(() => {
           <h1>{{ sceneTitle }}</h1>
         </div>
         <button
-          v-if="viewMode === 'inside'"
+          v-if="viewMode === 'outside'"
           class="ghost-button"
           type="button"
-          @click="enterOutside"
+          @click="enterInside"
         >
-          返回外部
+          进入内部
         </button>
+        <button v-else class="ghost-button" type="button" @click="enterOutside">返回外部</button>
       </header>
 
       <aside v-if="selectedDevice" class="device-panel" aria-label="设备信息">
