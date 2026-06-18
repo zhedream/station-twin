@@ -46,10 +46,35 @@ let clickableObjects: THREE.Object3D[] = []
 let pointerDownPosition: THREE.Vector2 | null = null
 const clickMoveThreshold = 6
 
-const airConditionerInfo: DeviceInfo = {
-  name: '壁挂空调',
-  status: '运行',
-  temperature: '25.0°C',
+const deviceInfos: Record<
+  'air-conditioner-1' | 'air-conditioner-2' | 'gas-leak-screen' | 'temperature-humidity-screen' | 'exhaust-fan',
+  DeviceInfo
+> = {
+  'air-conditioner-1': {
+    name: '空调1',
+    status: '运行',
+    temperature: '25.0°C',
+  },
+  'air-conditioner-2': {
+    name: '空调2',
+    status: '运行',
+    temperature: '25.0°C',
+  },
+  'exhaust-fan': {
+    name: '排风扇',
+    status: '运行',
+    temperature: '转速正常',
+  },
+  'gas-leak-screen': {
+    name: '标气泄露',
+    status: '在线',
+    temperature: 'SO2 / NO / CO 正常',
+  },
+  'temperature-humidity-screen': {
+    name: '温湿度计',
+    status: '在线',
+    temperature: '25.7°C / 47.6%',
+  },
 }
 
 function createMaterial(color: number, roughness = 0.75) {
@@ -72,6 +97,29 @@ function createBox(
   mesh.castShadow = true
   mesh.receiveShadow = true
   return mesh
+}
+
+function createDeviceScreen(id: 'gas-leak-screen' | 'temperature-humidity-screen', x: number) {
+  const screen = new THREE.Group()
+  screen.name = id
+  screen.userData.kind = 'device'
+  screen.userData.deviceInfo = deviceInfos[id]
+
+  const terminal = createBox(`${id}-terminal`, [0.48, 0.48, 0.08], [x - 0.4, 1.28, -1.62], 0xf2f6f8)
+  const terminalFace = createBox(
+    `${id}-terminal-face`,
+    [0.34, 0.3, 0.03],
+    [x - 0.4, 1.31, -1.56],
+    0x09b84f,
+  )
+
+  screen.add(terminal, terminalFace)
+  screen.traverse((object) => {
+    object.userData.kind = 'device'
+    object.userData.deviceInfo = deviceInfos[id]
+  })
+
+  return screen
 }
 
 function saveCurrentCameraView() {
@@ -143,6 +191,73 @@ function buildOutsideScene() {
   applyCameraView('outside')
 }
 
+function createAirConditioner(id: 'air-conditioner-1' | 'air-conditioner-2', x: number) {
+  const airConditioner = new THREE.Group()
+  airConditioner.name = id
+  airConditioner.userData.kind = 'device'
+  airConditioner.userData.deviceInfo = deviceInfos[id]
+
+  const unit = createBox(`${id}-unit`, [1.6, 0.42, 0.34], [x, 2.1, -1.54], 0xf6f7f4)
+  const vent = createBox(`${id}-vent`, [1.35, 0.06, 0.04], [x, 1.92, -1.34], 0x9fa8ad)
+  const statusLight = new THREE.Mesh(
+    new THREE.SphereGeometry(0.055, 16, 12),
+    new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x0a8f3d, emissiveIntensity: 1.2 }),
+  )
+  statusLight.position.set(x + 0.62, 2.14, -1.33)
+
+  airConditioner.add(unit, vent, statusLight)
+  airConditioner.traverse((object) => {
+    object.userData.kind = 'device'
+    object.userData.deviceInfo = deviceInfos[id]
+  })
+
+  return airConditioner
+}
+
+function createExhaustFan() {
+  const fan = new THREE.Group()
+  fan.name = 'exhaust-fan'
+  fan.userData.kind = 'device'
+  fan.userData.deviceInfo = deviceInfos['exhaust-fan']
+
+  const centerX = -0.45
+  const centerY = 2.08
+  const centerZ = -1.52
+  const panel = createBox('exhaust-fan-panel', [0.68, 0.68, 0.08], [centerX, centerY, -1.62], 0xdbe6eb)
+  const bladeMaterial = new THREE.MeshStandardMaterial({ color: 0x6f818b, roughness: 0.7 })
+  const bladeShape = new THREE.Shape()
+  bladeShape.moveTo(0, 0)
+  bladeShape.lineTo(0.23, 0.06)
+  bladeShape.lineTo(0.08, 0.2)
+  bladeShape.lineTo(0, 0)
+  const bladeGeometry = new THREE.ShapeGeometry(bladeShape)
+
+  const blades = new THREE.Group()
+  blades.name = 'exhaust-fan-blades'
+  blades.position.set(centerX, centerY, centerZ)
+  ;[0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2].forEach((rotation) => {
+    const blade = new THREE.Mesh(bladeGeometry, bladeMaterial)
+    blade.name = 'exhaust-fan-blade'
+    blade.rotation.z = rotation
+    blades.add(blade)
+  })
+
+  const hub = new THREE.Mesh(
+    new THREE.SphereGeometry(0.07, 16, 12),
+    new THREE.MeshStandardMaterial({ color: 0x647681, roughness: 0.7 }),
+  )
+  hub.name = 'exhaust-fan-hub'
+  hub.position.set(centerX, centerY, -1.49)
+
+  fan.add(panel, blades, hub)
+  fan.traverse((object) => {
+    object.userData.kind = 'device'
+    object.userData.deviceInfo = deviceInfos['exhaust-fan']
+  })
+
+  return fan
+}
+
 function buildInsideScene() {
   clearScene()
   scene.background = new THREE.Color(0xeef4f8)
@@ -160,24 +275,19 @@ function buildInsideScene() {
   const rightWall = createBox('right-wall', [0.12, 2.8, 3.4], [3.7, 1.4, 0], 0xdfe6ea)
   scene.add(backWall, leftWall, rightWall)
 
-  const airConditioner = new THREE.Group()
-  airConditioner.name = 'air-conditioner'
-  airConditioner.userData.kind = 'air-conditioner'
-
-  const unit = createBox('air-conditioner-unit', [1.6, 0.42, 0.34], [0, 2.1, -1.54], 0xf6f7f4)
-  const vent = createBox('air-conditioner-vent', [1.35, 0.06, 0.04], [0, 1.92, -1.34], 0x9fa8ad)
-  const statusLight = new THREE.Mesh(
-    new THREE.SphereGeometry(0.055, 16, 12),
-    new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x0a8f3d, emissiveIntensity: 1.2 }),
+  const leftAirConditioner = createAirConditioner('air-conditioner-1', -1.6)
+  const rightAirConditioner = createAirConditioner('air-conditioner-2', 1.6)
+  const exhaustFan = createExhaustFan()
+  const gasLeakScreen = createDeviceScreen('gas-leak-screen', -1.6)
+  const temperatureHumidityScreen = createDeviceScreen('temperature-humidity-screen', 1.6)
+  scene.add(leftAirConditioner, rightAirConditioner, exhaustFan, gasLeakScreen, temperatureHumidityScreen)
+  clickableObjects.push(
+    leftAirConditioner,
+    rightAirConditioner,
+    exhaustFan,
+    gasLeakScreen,
+    temperatureHumidityScreen,
   )
-  statusLight.position.set(0.62, 2.14, -1.33)
-
-  airConditioner.add(unit, vent, statusLight)
-  airConditioner.traverse((object) => {
-    object.userData.kind = 'air-conditioner'
-  })
-  scene.add(airConditioner)
-  clickableObjects.push(airConditioner)
 
   applyCameraView('inside')
 }
@@ -226,8 +336,8 @@ function onSceneClick(event: MouseEvent) {
     enterInside()
   }
 
-  if (kind === 'air-conditioner') {
-    selectedDevice.value = airConditionerInfo
+  if (kind === 'device') {
+    selectedDevice.value = hits[0]?.object.userData.deviceInfo ?? null
   }
 }
 
