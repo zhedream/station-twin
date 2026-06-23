@@ -251,7 +251,12 @@ function createExhaustFan() {
   const centerX = -0.45
   const centerY = 2.08
   const centerZ = -1.52
-  const panel = createBox('exhaust-fan-panel', [0.68, 0.68, 0.08], [centerX, centerY, -1.62], 0xdbe6eb)
+  const panel = createBox(
+    'exhaust-fan-panel',
+    [0.68, 0.68, 0.08],
+    [centerX, centerY, -1.62],
+    0xdbe6eb,
+  )
   const bladeMaterial = new THREE.MeshStandardMaterial({ color: 0x6f818b, roughness: 0.7 })
   const bladeShape = new THREE.Shape()
   bladeShape.moveTo(0, 0)
@@ -294,25 +299,65 @@ function createQualityControlUnit(x: number) {
 
   const z = -1.18
   const body = createBox('quality-control-unit-body', [0.76, 1.18, 0.32], [x, 0.67, z], 0xf4f7f8)
-  const header = createBox('quality-control-unit-header', [0.64, 0.16, 0.04], [x, 1.16, z + 0.18], 0xffffff)
-  const topCap = createBox('quality-control-unit-top-cap', [0.32, 0.1, 0.16], [x - 0.22, 1.31, z], 0x27323c)
-  const topLight = createBox('quality-control-unit-top-light', [0.16, 0.04, 0.04], [x - 0.22, 1.29, z + 0.1], 0x22c55e)
-  const upperDoor = createBox('quality-control-unit-upper-door', [0.64, 0.34, 0.03], [x, 0.62, z + 0.18], 0xe8ebef)
-  const lowerDoor = createBox('quality-control-unit-lower-door', [0.64, 0.34, 0.03], [x, 0.26, z + 0.18], 0xe8ebef)
-  const upperHandle = createBox('quality-control-unit-upper-handle', [0.04, 0.12, 0.02], [x + 0.28, 0.62, z + 0.21], 0x9aa5ad)
-  const lowerHandle = createBox('quality-control-unit-lower-handle', [0.04, 0.12, 0.02], [x + 0.28, 0.26, z + 0.21], 0x9aa5ad)
-  const leftFoot = createBox('quality-control-unit-left-foot', [0.08, 0.08, 0.08], [x - 0.28, 0.04, z + 0.08], 0x7b8790)
-  const rightFoot = createBox('quality-control-unit-right-foot', [0.08, 0.08, 0.08], [x + 0.28, 0.04, z + 0.08], 0x7b8790)
+  const header = createBox(
+    'quality-control-unit-header',
+    [0.64, 0.16, 0.04],
+    [x, 1.16, z + 0.18],
+    0xffffff,
+  )
+  const upperDoor = createBox(
+    'quality-control-unit-upper-door',
+    [0.64, 0.34, 0.03],
+    [x, 0.62, z + 0.18],
+    0xe8ebef,
+  )
+  const lowerDoor = createBox(
+    'quality-control-unit-lower-door',
+    [0.64, 0.34, 0.03],
+    [x, 0.26, z + 0.18],
+    0xe8ebef,
+  )
+  const upperHandle = createBox(
+    'quality-control-unit-upper-handle',
+    [0.04, 0.12, 0.02],
+    [x + 0.28, 0.62, z + 0.21],
+    0x9aa5ad,
+  )
+  const lowerHandle = createBox(
+    'quality-control-unit-lower-handle',
+    [0.04, 0.12, 0.02],
+    [x + 0.28, 0.26, z + 0.21],
+    0x9aa5ad,
+  )
+  const leftFoot = createBox(
+    'quality-control-unit-left-foot',
+    [0.08, 0.08, 0.08],
+    [x - 0.28, 0.04, z + 0.08],
+    0x7b8790,
+  )
+  const rightFoot = createBox(
+    'quality-control-unit-right-foot',
+    [0.08, 0.08, 0.08],
+    [x + 0.28, 0.04, z + 0.08],
+    0x7b8790,
+  )
 
-  unit.add(body, header, topCap, topLight, upperDoor, lowerDoor, upperHandle, lowerHandle, leftFoot, rightFoot)
+  unit.add(body, header, upperDoor, lowerDoor, upperHandle, lowerHandle, leftFoot, rightFoot)
 
-  ;[
-    [x - 0.18, 0.99],
-    [x + 0.18, 0.99],
-    [x - 0.18, 0.86],
-    [x + 0.18, 0.86],
-  ].forEach(([buttonX, buttonY], index) => {
-    const buttonBase = createBox(`quality-control-unit-button-${index + 1}`, [0.24, 0.08, 0.04], [buttonX, buttonY, z + 0.18], 0xffffff)
+  ;(
+    [
+      [x - 0.18, 0.99],
+      [x + 0.18, 0.99],
+      [x - 0.18, 0.86],
+      [x + 0.18, 0.86],
+    ] as [number, number][]
+  ).forEach(([buttonX, buttonY], index) => {
+    const buttonBase = createBox(
+      `quality-control-unit-button-${index + 1}`,
+      [0.24, 0.08, 0.04],
+      [buttonX, buttonY, z + 0.18],
+      0xffffff,
+    )
     const buttonMark = createBox(
       `quality-control-unit-button-mark-${index + 1}`,
       [0.07, 0.04, 0.02],
@@ -338,18 +383,78 @@ function createParticleAnalyzer(x: number) {
 
   const z = -1.18
   const body = createBox('particle-analyzer-body', [0.76, 1.48, 0.32], [x, 0.82, z], 0xf4f7f8)
-  const header = createBox('particle-analyzer-header', [0.64, 0.18, 0.04], [x, 1.45, z + 0.18], 0xffffff)
-  const topCap = createBox('particle-analyzer-top-cap', [0.32, 0.12, 0.18], [x - 0.22, 1.62, z], 0x27323c)
-  const topLight = createBox('particle-analyzer-top-light', [0.16, 0.04, 0.04], [x - 0.22, 1.6, z + 0.1], 0x22c55e)
-  const panel = createBox('particle-analyzer-panel', [0.58, 0.28, 0.04], [x, 1.15, z + 0.18], 0xd9d9d9)
-  const valueBar = createBox('particle-analyzer-value', [0.18, 0.04, 0.02], [x + 0.08, 1.15, z + 0.21], 0x25313d)
-  const upperDoor = createBox('particle-analyzer-upper-door', [0.64, 0.32, 0.03], [x, 0.82, z + 0.18], 0xe8ebef)
-  const middleDoor = createBox('particle-analyzer-middle-door', [0.64, 0.32, 0.03], [x, 0.5, z + 0.18], 0xe8ebef)
-  const lowerDoor = createBox('particle-analyzer-lower-door', [0.64, 0.32, 0.03], [x, 0.18, z + 0.18], 0xe8ebef)
-  const middleHandle = createBox('particle-analyzer-middle-handle', [0.04, 0.1, 0.02], [x - 0.28, 0.5, z + 0.21], 0x9aa5ad)
-  const lowerHandle = createBox('particle-analyzer-lower-handle', [0.04, 0.1, 0.02], [x - 0.28, 0.18, z + 0.21], 0x9aa5ad)
-  const leftFoot = createBox('particle-analyzer-left-foot', [0.08, 0.08, 0.08], [x - 0.28, 0.04, z + 0.08], 0x7b8790)
-  const rightFoot = createBox('particle-analyzer-right-foot', [0.08, 0.08, 0.08], [x + 0.28, 0.04, z + 0.08], 0x7b8790)
+  const header = createBox(
+    'particle-analyzer-header',
+    [0.64, 0.18, 0.04],
+    [x, 1.45, z + 0.18],
+    0xffffff,
+  )
+  const topCap = createBox(
+    'particle-analyzer-top-cap',
+    [0.32, 0.12, 0.18],
+    [x - 0.22, 1.62, z],
+    0x27323c,
+  )
+  const topLight = createBox(
+    'particle-analyzer-top-light',
+    [0.16, 0.04, 0.04],
+    [x - 0.22, 1.6, z + 0.1],
+    0x22c55e,
+  )
+  const panel = createBox(
+    'particle-analyzer-panel',
+    [0.58, 0.28, 0.04],
+    [x, 1.15, z + 0.18],
+    0xd9d9d9,
+  )
+  const valueBar = createBox(
+    'particle-analyzer-value',
+    [0.18, 0.04, 0.02],
+    [x + 0.08, 1.15, z + 0.21],
+    0x25313d,
+  )
+  const upperDoor = createBox(
+    'particle-analyzer-upper-door',
+    [0.64, 0.32, 0.03],
+    [x, 0.82, z + 0.18],
+    0xe8ebef,
+  )
+  const middleDoor = createBox(
+    'particle-analyzer-middle-door',
+    [0.64, 0.32, 0.03],
+    [x, 0.5, z + 0.18],
+    0xe8ebef,
+  )
+  const lowerDoor = createBox(
+    'particle-analyzer-lower-door',
+    [0.64, 0.32, 0.03],
+    [x, 0.18, z + 0.18],
+    0xe8ebef,
+  )
+  const middleHandle = createBox(
+    'particle-analyzer-middle-handle',
+    [0.04, 0.1, 0.02],
+    [x - 0.28, 0.5, z + 0.21],
+    0x9aa5ad,
+  )
+  const lowerHandle = createBox(
+    'particle-analyzer-lower-handle',
+    [0.04, 0.1, 0.02],
+    [x - 0.28, 0.18, z + 0.21],
+    0x9aa5ad,
+  )
+  const leftFoot = createBox(
+    'particle-analyzer-left-foot',
+    [0.08, 0.08, 0.08],
+    [x - 0.28, 0.04, z + 0.08],
+    0x7b8790,
+  )
+  const rightFoot = createBox(
+    'particle-analyzer-right-foot',
+    [0.08, 0.08, 0.08],
+    [x + 0.28, 0.04, z + 0.08],
+    0x7b8790,
+  )
 
   analyzer.add(
     body,
@@ -384,16 +489,46 @@ function createGasAnalyzer(x: number) {
   const z = -1.18
   const body = createBox('gas-analyzer-body', [0.76, 1.48, 0.32], [x, 0.82, z], 0xf4f7f8)
   const header = createBox('gas-analyzer-header', [0.64, 0.18, 0.04], [x, 1.45, z + 0.18], 0xffffff)
-  const topCap = createBox('gas-analyzer-top-cap', [0.32, 0.12, 0.18], [x - 0.22, 1.62, z], 0x27323c)
-  const topLight = createBox('gas-analyzer-top-light', [0.16, 0.04, 0.04], [x - 0.22, 1.6, z + 0.1], 0x22c55e)
-  const leftFoot = createBox('gas-analyzer-left-foot', [0.08, 0.08, 0.08], [x - 0.28, 0.04, z + 0.08], 0x7b8790)
-  const rightFoot = createBox('gas-analyzer-right-foot', [0.08, 0.08, 0.08], [x + 0.28, 0.04, z + 0.08], 0x7b8790)
+  const topCap = createBox(
+    'gas-analyzer-top-cap',
+    [0.32, 0.12, 0.18],
+    [x - 0.22, 1.62, z],
+    0x27323c,
+  )
+  const topLight = createBox(
+    'gas-analyzer-top-light',
+    [0.16, 0.04, 0.04],
+    [x - 0.22, 1.6, z + 0.1],
+    0x22c55e,
+  )
+  const leftFoot = createBox(
+    'gas-analyzer-left-foot',
+    [0.08, 0.08, 0.08],
+    [x - 0.28, 0.04, z + 0.08],
+    0x7b8790,
+  )
+  const rightFoot = createBox(
+    'gas-analyzer-right-foot',
+    [0.08, 0.08, 0.08],
+    [x + 0.28, 0.04, z + 0.08],
+    0x7b8790,
+  )
 
   analyzer.add(body, header, topCap, topLight, leftFoot, rightFoot)
 
   ;[1.12, 0.78, 0.44].forEach((y, index) => {
-    const panel = createBox(`gas-analyzer-panel-${index + 1}`, [0.58, 0.26, 0.04], [x, y, z + 0.18], 0xd9d9d9)
-    const valueBar = createBox(`gas-analyzer-value-${index + 1}`, [0.18, 0.04, 0.02], [x + 0.08, y, z + 0.21], 0x25313d)
+    const panel = createBox(
+      `gas-analyzer-panel-${index + 1}`,
+      [0.58, 0.26, 0.04],
+      [x, y, z + 0.18],
+      0xd9d9d9,
+    )
+    const valueBar = createBox(
+      `gas-analyzer-value-${index + 1}`,
+      [0.18, 0.04, 0.02],
+      [x + 0.08, y, z + 0.21],
+      0x25313d,
+    )
     analyzer.add(panel, valueBar)
   })
 
@@ -413,15 +548,60 @@ function createOtherAnalyzer(x: number) {
 
   const z = -1.18
   const body = createBox('other-analyzer-body', [0.76, 1.48, 0.32], [x, 0.82, z], 0xf4f7f8)
-  const header = createBox('other-analyzer-header', [0.64, 0.18, 0.04], [x, 1.45, z + 0.18], 0xffffff)
-  const topPanel = createBox('other-analyzer-panel', [0.58, 0.28, 0.04], [x, 1.15, z + 0.18], 0xd9d9d9)
-  const valueBar = createBox('other-analyzer-value', [0.18, 0.04, 0.02], [x + 0.08, 1.15, z + 0.21], 0x25313d)
-  const upperDoor = createBox('other-analyzer-upper-door', [0.64, 0.42, 0.03], [x, 0.78, z + 0.18], 0xe8ebef)
-  const lowerDoor = createBox('other-analyzer-lower-door', [0.64, 0.42, 0.03], [x, 0.34, z + 0.18], 0xe8ebef)
-  const upperHandle = createBox('other-analyzer-upper-handle', [0.04, 0.12, 0.02], [x - 0.28, 0.78, z + 0.21], 0x9aa5ad)
-  const lowerHandle = createBox('other-analyzer-lower-handle', [0.04, 0.12, 0.02], [x - 0.28, 0.34, z + 0.21], 0x9aa5ad)
-  const leftFoot = createBox('other-analyzer-left-foot', [0.08, 0.08, 0.08], [x - 0.28, 0.04, z + 0.08], 0x7b8790)
-  const rightFoot = createBox('other-analyzer-right-foot', [0.08, 0.08, 0.08], [x + 0.28, 0.04, z + 0.08], 0x7b8790)
+  const header = createBox(
+    'other-analyzer-header',
+    [0.64, 0.18, 0.04],
+    [x, 1.45, z + 0.18],
+    0xffffff,
+  )
+  const topPanel = createBox(
+    'other-analyzer-panel',
+    [0.58, 0.28, 0.04],
+    [x, 1.15, z + 0.18],
+    0xd9d9d9,
+  )
+  const valueBar = createBox(
+    'other-analyzer-value',
+    [0.18, 0.04, 0.02],
+    [x + 0.08, 1.15, z + 0.21],
+    0x25313d,
+  )
+  const upperDoor = createBox(
+    'other-analyzer-upper-door',
+    [0.64, 0.42, 0.03],
+    [x, 0.78, z + 0.18],
+    0xe8ebef,
+  )
+  const lowerDoor = createBox(
+    'other-analyzer-lower-door',
+    [0.64, 0.42, 0.03],
+    [x, 0.34, z + 0.18],
+    0xe8ebef,
+  )
+  const upperHandle = createBox(
+    'other-analyzer-upper-handle',
+    [0.04, 0.12, 0.02],
+    [x - 0.28, 0.78, z + 0.21],
+    0x9aa5ad,
+  )
+  const lowerHandle = createBox(
+    'other-analyzer-lower-handle',
+    [0.04, 0.12, 0.02],
+    [x - 0.28, 0.34, z + 0.21],
+    0x9aa5ad,
+  )
+  const leftFoot = createBox(
+    'other-analyzer-left-foot',
+    [0.08, 0.08, 0.08],
+    [x - 0.28, 0.04, z + 0.08],
+    0x7b8790,
+  )
+  const rightFoot = createBox(
+    'other-analyzer-right-foot',
+    [0.08, 0.08, 0.08],
+    [x + 0.28, 0.04, z + 0.08],
+    0x7b8790,
+  )
 
   analyzer.add(
     body,
