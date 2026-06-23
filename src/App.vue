@@ -43,8 +43,103 @@ let controls: OrbitControls
 let animationId = 0
 let resizeObserver: ResizeObserver | undefined
 let clickableObjects: THREE.Object3D[] = []
+let domTextureMount: HTMLDivElement | null = null
 let pointerDownPosition: THREE.Vector2 | null = null
 const clickMoveThreshold = 6
+/** 纹理逻辑像素与世界单位换算（与 PlaneGeometry 尺寸一致） */
+const GAS_ANALYZER_TEXTURE_PIXELS_PER_UNIT = 1000
+const gasAnalyzerFontFamily = '"Microsoft YaHei", "PingFang SC", sans-serif'
+
+type GasAnalyzerTextureMetrics = {
+  logicalWidth: number
+  logicalHeight: number
+  canvasWidth: number
+  canvasHeight: number
+  dpr: number
+}
+
+type GasAnalyzerScreenTypography = {
+  paddingX: number
+  paddingY: number
+  headerGap: number
+  footerGap: number
+  rowGap: number
+  nameColumnWidth: number
+  valueGap: number
+  statusFont: number
+  nameFont: number
+  valueFont: number
+  unitFont: number
+}
+
+function getTextureDevicePixelRatio() {
+  return Math.min(window.devicePixelRatio || 1, 2)
+}
+
+/** 逻辑尺寸 × DPR → 物理 canvas，保证 Retina 下纹理足够 sharp */
+function getGasAnalyzerTextureMetrics(
+  worldWidth: number,
+  worldHeight: number,
+): GasAnalyzerTextureMetrics {
+  const dpr = getTextureDevicePixelRatio()
+  const logicalWidth = Math.round(worldWidth * GAS_ANALYZER_TEXTURE_PIXELS_PER_UNIT)
+  const logicalHeight = Math.round(worldHeight * GAS_ANALYZER_TEXTURE_PIXELS_PER_UNIT)
+
+  return {
+    logicalWidth,
+    logicalHeight,
+    canvasWidth: logicalWidth * dpr,
+    canvasHeight: logicalHeight * dpr,
+    dpr,
+  }
+}
+
+/**
+ * 字号按面板逻辑高度比例自动计算（对齐 air-collect ScreenCard 的视觉占比）
+ * 不随 DPR 二次放大——DPR 只提高纹理像素密度
+ */
+function getGasAnalyzerScreenTypography(
+  logicalWidth: number,
+  logicalHeight: number,
+  layout: GasAnalyzerScreenLayout,
+): GasAnalyzerScreenTypography {
+  if (layout === 'nox') {
+    return {
+      paddingX: Math.round(logicalWidth * 0.06),
+      paddingY: Math.round(logicalHeight * 0.04),
+      headerGap: Math.round(logicalHeight * 0.03),
+      footerGap: 0,
+      rowGap: Math.round(logicalHeight * 0.018),
+      nameColumnWidth: Math.round(logicalWidth * 0.16),
+      valueGap: Math.round(logicalWidth * 0.03),
+      statusFont: Math.round(logicalHeight * 0.11),
+      nameFont: Math.round(logicalHeight * 0.1),
+      valueFont: Math.round(logicalHeight * 0.13),
+      unitFont: Math.round(logicalHeight * 0.085),
+    }
+  }
+
+  return {
+    paddingX: Math.round(logicalWidth * 0.06),
+    paddingY: Math.round(logicalHeight * 0.05),
+    headerGap: Math.round(logicalHeight * 0.03),
+    footerGap: Math.round(logicalHeight * 0.03),
+    rowGap: 0,
+    nameColumnWidth: Math.round(logicalWidth * 0.2),
+    valueGap: Math.round(logicalWidth * 0.03),
+    statusFont: Math.round(logicalHeight * 0.16),
+    nameFont: Math.round(logicalHeight * 0.2),
+    valueFont: Math.round(logicalHeight * 0.28),
+    unitFont: Math.round(logicalHeight * 0.14),
+  }
+}
+
+function createCanvasWithDpr(metrics: GasAnalyzerTextureMetrics) {
+  const canvas = document.createElement('canvas')
+  canvas.width = metrics.canvasWidth
+  canvas.height = metrics.canvasHeight
+  return canvas
+}
 
 const deviceInfos: Record<
   | 'air-conditioner-1'
@@ -139,6 +234,320 @@ function createFlatPanel(
   )
   mesh.name = name
   mesh.position.set(...position)
+  return mesh
+}
+
+type GasAnalyzerScreenLayout = 'single' | 'nox'
+
+type GasAnalyzerScreenRow = {
+  name: string
+  value: string
+  unit: string
+}
+
+type GasAnalyzerScreenData = {
+  status: string
+  layout: GasAnalyzerScreenLayout
+  name?: string
+  value?: string
+  unit?: string
+  rows?: GasAnalyzerScreenRow[]
+}
+
+function createGasAnalyzerScreenDom(
+  data: GasAnalyzerScreenData,
+  typography: GasAnalyzerScreenTypography,
+) {
+  const card = document.createElement('div')
+  card.className = `gas-analyzer-screen gas-analyzer-screen--${data.layout}`
+  card.style.cssText = [
+    'box-sizing:border-box',
+    'display:flex',
+    'flex-direction:column',
+    'width:100%',
+    'height:100%',
+    `padding:${typography.paddingY}px ${typography.paddingX}px`,
+    'border-radius:2px',
+    'background:#e2e2e2',
+    'color:#333',
+    `font-family:${gasAnalyzerFontFamily}`,
+    'line-height:1.2',
+    'overflow:hidden',
+  ].join(';')
+
+  const header = document.createElement('div')
+  header.className = 'gas-analyzer-screen__header'
+  header.style.cssText = [
+    'flex-shrink:0',
+    `margin-bottom:${typography.headerGap}px`,
+    'color:#666',
+    `font-size:${typography.statusFont}px`,
+    'font-weight:500',
+    'text-align:left',
+  ].join(';')
+  header.textContent = data.status
+
+  const body = document.createElement('div')
+  body.className = 'gas-analyzer-screen__body'
+  body.style.cssText =
+    'display:flex;flex:1;flex-direction:column;justify-content:center;width:100%;min-height:0;'
+
+  if (data.layout === 'single' && data.name && data.value !== undefined && data.unit) {
+    const valueRow = document.createElement('div')
+    valueRow.className = 'gas-analyzer-screen__value'
+    valueRow.style.cssText = [
+      'display:flex',
+      'align-items:baseline',
+      'justify-content:center',
+      `gap:${typography.valueGap}px`,
+    ].join(';')
+
+    const factorName = document.createElement('span')
+    factorName.className = 'factor-name'
+    factorName.style.cssText = `font-size:${typography.nameFont}px;font-weight:500;`
+    factorName.textContent = data.name
+
+    const factorValue = document.createElement('span')
+    factorValue.className = 'factor-value'
+    factorValue.style.cssText = `font-size:${typography.valueFont}px;font-weight:600;`
+    factorValue.textContent = data.value
+
+    valueRow.append(factorName, factorValue)
+    body.append(valueRow)
+
+    const footer = document.createElement('div')
+    footer.className = 'gas-analyzer-screen__footer'
+    footer.style.cssText = [
+      'flex-shrink:0',
+      `margin-top:${typography.footerGap}px`,
+      'color:#333',
+      `font-size:${typography.unitFont}px`,
+      'text-align:right',
+    ].join(';')
+    footer.textContent = data.unit
+
+    card.append(header, body, footer)
+    return card
+  }
+
+  if (data.layout === 'nox' && data.rows?.length) {
+    const rows = document.createElement('div')
+    rows.className = 'gas-analyzer-screen__nox-rows'
+    rows.style.cssText = [
+      'display:flex',
+      'flex-direction:column',
+      `gap:${typography.rowGap}px`,
+      'width:100%',
+    ].join(';')
+
+    data.rows.forEach((row) => {
+      const rowElement = document.createElement('div')
+      rowElement.className = 'gas-analyzer-screen__nox-row'
+      rowElement.style.cssText = [
+        'display:flex',
+        'align-items:baseline',
+        `gap:${typography.valueGap}px`,
+      ].join(';')
+
+      const factorName = document.createElement('span')
+      factorName.className = 'factor-name'
+      factorName.style.cssText = [
+        `width:${typography.nameColumnWidth}px`,
+        `font-size:${typography.nameFont}px`,
+        'font-weight:500',
+      ].join(';')
+      factorName.textContent = row.name
+
+      const factorValue = document.createElement('span')
+      factorValue.className = 'factor-value'
+      factorValue.style.cssText = [
+        'flex:1',
+        `font-size:${typography.valueFont}px`,
+        'font-weight:600',
+        'text-align:center',
+      ].join(';')
+      factorValue.textContent = row.value
+
+      const unit = document.createElement('span')
+      unit.className = 'unit'
+      unit.style.cssText = `font-size:${typography.unitFont}px;text-align:right;`
+      unit.textContent = row.unit
+
+      rowElement.append(factorName, factorValue, unit)
+      rows.append(rowElement)
+    })
+
+    body.append(rows)
+    card.append(header, body)
+  }
+
+  return card
+}
+
+function rasterizeDomToCanvas(element: HTMLElement, metrics: GasAnalyzerTextureMetrics) {
+  const { logicalWidth, logicalHeight } = metrics
+  return new Promise<HTMLCanvasElement>((resolve, reject) => {
+    if (!domTextureMount) {
+      reject(new Error('domTextureMount 未初始化'))
+      return
+    }
+
+    element.style.width = `${logicalWidth}px`
+    element.style.height = `${logicalHeight}px`
+    domTextureMount.append(element)
+
+    requestAnimationFrame(() => {
+      const markup = element.outerHTML
+      domTextureMount?.removeChild(element)
+
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="${logicalWidth}" height="${logicalHeight}">
+          <foreignObject width="100%" height="100%">
+            <div xmlns="http://www.w3.org/1999/xhtml" class="dom-texture-root" style="width:${logicalWidth}px;height:${logicalHeight}px">
+              ${markup}
+            </div>
+          </foreignObject>
+        </svg>`
+
+      const image = new Image()
+      image.onload = () => {
+        const canvas = createCanvasWithDpr(metrics)
+        const context = canvas.getContext('2d')
+        if (!context) {
+          reject(new Error('canvas 2d unavailable'))
+          return
+        }
+
+        context.scale(metrics.dpr, metrics.dpr)
+        context.drawImage(image, 0, 0, logicalWidth, logicalHeight)
+        resolve(canvas)
+      }
+      image.onerror = () => reject(new Error('DOM 栅格化失败'))
+      image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+    })
+  })
+}
+
+function renderGasAnalyzerScreenToCanvas(
+  data: GasAnalyzerScreenData,
+  metrics: GasAnalyzerTextureMetrics,
+  typography: GasAnalyzerScreenTypography,
+) {
+  const { logicalWidth, logicalHeight } = metrics
+  const canvas = createCanvasWithDpr(metrics)
+  const context = canvas.getContext('2d')
+  if (!context) return canvas
+
+  context.scale(metrics.dpr, metrics.dpr)
+
+  const statusColor = '#666666'
+  const textColor = '#333333'
+  const { paddingX, paddingY } = typography
+
+  context.fillStyle = '#e2e2e2'
+  context.fillRect(0, 0, logicalWidth, logicalHeight)
+
+  context.fillStyle = statusColor
+  context.textAlign = 'left'
+  context.textBaseline = 'top'
+  context.font = `500 ${typography.statusFont}px ${gasAnalyzerFontFamily}`
+  context.fillText(data.status, paddingX, paddingY)
+
+  if (data.layout === 'single' && data.name && data.value !== undefined && data.unit) {
+    const bodyCenterY = logicalHeight * 0.56
+
+    context.fillStyle = textColor
+    context.textAlign = 'left'
+    context.textBaseline = 'middle'
+    context.font = `500 ${typography.nameFont}px ${gasAnalyzerFontFamily}`
+    context.fillText(data.name, paddingX + typography.valueGap, bodyCenterY)
+
+    context.textAlign = 'center'
+    context.font = `600 ${typography.valueFont}px ${gasAnalyzerFontFamily}`
+    context.fillText(data.value, logicalWidth * 0.58, bodyCenterY)
+
+    context.textAlign = 'right'
+    context.font = `400 ${typography.unitFont}px ${gasAnalyzerFontFamily}`
+    context.fillText(data.unit, logicalWidth - paddingX, logicalHeight - paddingY - 2)
+    return canvas
+  }
+
+  if (data.layout === 'nox' && data.rows?.length) {
+    const rowAreaTop = paddingY + typography.statusFont + typography.headerGap
+    const rowAreaHeight = logicalHeight - rowAreaTop - paddingY
+    const rowHeight =
+      (rowAreaHeight - typography.rowGap * (data.rows.length - 1)) / data.rows.length
+    const nameColumnX = paddingX + typography.valueGap
+    const unitColumnX = logicalWidth - paddingX
+    const valueColumnX = logicalWidth * 0.58
+
+    data.rows.forEach((row, index) => {
+      const rowCenterY = rowAreaTop + rowHeight / 2 + index * (rowHeight + typography.rowGap)
+
+      context.fillStyle = textColor
+      context.textAlign = 'left'
+      context.textBaseline = 'middle'
+      context.font = `500 ${typography.nameFont}px ${gasAnalyzerFontFamily}`
+      context.fillText(row.name, nameColumnX, rowCenterY)
+
+      context.textAlign = 'center'
+      context.font = `600 ${typography.valueFont}px ${gasAnalyzerFontFamily}`
+      context.fillText(row.value, valueColumnX, rowCenterY)
+
+      context.textAlign = 'right'
+      context.font = `400 ${typography.unitFont}px ${gasAnalyzerFontFamily}`
+      context.fillText(row.unit, unitColumnX, rowCenterY)
+    })
+  }
+
+  return canvas
+}
+
+async function createGasAnalyzerScreenTexture(
+  data: GasAnalyzerScreenData,
+  worldWidth: number,
+  worldHeight: number,
+) {
+  const metrics = getGasAnalyzerTextureMetrics(worldWidth, worldHeight)
+  const typography = getGasAnalyzerScreenTypography(
+    metrics.logicalWidth,
+    metrics.logicalHeight,
+    data.layout,
+  )
+  const element = createGasAnalyzerScreenDom(data, typography)
+
+  try {
+    return await rasterizeDomToCanvas(element, metrics)
+  } catch {
+    return renderGasAnalyzerScreenToCanvas(data, metrics, typography)
+  }
+}
+
+async function createGasAnalyzerScreenPanel(
+  name: string,
+  size: [number, number],
+  position: [number, number, number],
+  data: GasAnalyzerScreenData,
+) {
+  const [worldWidth, worldHeight] = size
+  const canvas = await createGasAnalyzerScreenTexture(data, worldWidth, worldHeight)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.minFilter = THREE.LinearFilter
+  texture.magFilter = THREE.LinearFilter
+  texture.anisotropy = renderer?.capabilities.getMaxAnisotropy?.() ?? 1
+
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(worldWidth, worldHeight),
+    new THREE.MeshBasicMaterial({
+      map: texture,
+      depthWrite: true,
+      depthTest: true,
+    }),
+  )
+  mesh.name = name
+  mesh.position.set(...position)
+  mesh.renderOrder = 0
   return mesh
 }
 
@@ -564,7 +973,7 @@ function createParticleAnalyzer(x: number) {
 }
 
 // 气体分析仪
-function createGasAnalyzer(x: number) {
+async function createGasAnalyzer(x: number) {
   const analyzer = new THREE.Group()
   analyzer.name = 'gas-analyzer'
   analyzer.userData.kind = 'device'
@@ -608,15 +1017,78 @@ function createGasAnalyzer(x: number) {
 
   analyzer.add(body, header, headerLabel, topCap, topLight, leftFoot, rightFoot)
 
-  ;[1.12, 0.78, 0.44].forEach((y, index) => {
-    const panel = createFlatPanel(
-      `gas-analyzer-panel-${index + 1}`,
-      [0.58, 0.26],
-      [x, y, frontZ],
-      0xd9d9d9,
+  const panelWidth = 0.56
+  const panelGap = 0.045
+  const singlePanelHeight = 0.21
+  const noxPanelHeight = 0.31
+  const screenTop = 1.31
+  const offlineStatus = deviceInfos['gas-analyzer'].status
+
+  const screenLayouts: {
+    name: string
+    height: number
+    data: GasAnalyzerScreenData
+  }[] = [
+    {
+      name: 'gas-analyzer-screen-so2',
+      height: singlePanelHeight,
+      data: {
+        status: offlineStatus,
+        layout: 'single',
+        name: 'SO₂',
+        value: '4',
+        unit: 'ug/m³',
+      },
+    },
+    {
+      name: 'gas-analyzer-screen-nox',
+      height: noxPanelHeight,
+      data: {
+        status: offlineStatus,
+        layout: 'nox',
+        rows: [
+          { name: 'NOₓ', value: '13', unit: 'ug/m³' },
+          { name: 'NO₂', value: '13', unit: 'ug/m³' },
+          { name: 'NO', value: '0', unit: 'ug/m³' },
+        ],
+      },
+    },
+    {
+      name: 'gas-analyzer-screen-co',
+      height: singlePanelHeight,
+      data: {
+        status: offlineStatus,
+        layout: 'single',
+        name: 'CO',
+        value: '1',
+        unit: 'mg/m³',
+      },
+    },
+    {
+      name: 'gas-analyzer-screen-o3',
+      height: singlePanelHeight,
+      data: {
+        status: offlineStatus,
+        layout: 'single',
+        name: 'O₃',
+        value: '146',
+        unit: 'ug/m³',
+      },
+    },
+  ]
+
+  let nextTop = screenTop
+  for (const { name, height, data } of screenLayouts) {
+    const centerY = nextTop - height / 2
+    const panel = await createGasAnalyzerScreenPanel(
+      name,
+      [panelWidth, height],
+      [x, centerY, frontZ],
+      data,
     )
     analyzer.add(panel)
-  })
+    nextTop -= height + panelGap
+  }
 
   analyzer.traverse((object) => {
     object.userData.kind = 'device'
@@ -709,7 +1181,7 @@ function createOtherAnalyzer(x: number) {
 }
 
 // 构建 内部场景
-function buildInsideScene() {
+async function buildInsideScene() {
   clearScene()
   scene.background = new THREE.Color(0xeef4f8)
 
@@ -731,7 +1203,7 @@ function buildInsideScene() {
   const exhaustFan = createExhaustFan()
   const qualityControlUnit = createQualityControlUnit(0.35)
   const particleAnalyzer = createParticleAnalyzer(1.2)
-  const gasAnalyzer = createGasAnalyzer(2.05)
+  const gasAnalyzer = await createGasAnalyzer(2.05)
   const otherAnalyzer = createOtherAnalyzer(2.9)
   const gasLeakScreen = createDeviceScreen('gas-leak-screen', -1.6)
   const temperatureHumidityScreen = createDeviceScreen('temperature-humidity-screen', 1.6)
@@ -765,7 +1237,7 @@ function enterInside() {
   saveCurrentCameraView()
   viewMode.value = 'inside'
   selectedDevice.value = null
-  buildInsideScene()
+  void buildInsideScene()
 }
 
 function enterOutside() {
@@ -851,13 +1323,19 @@ function initScene() {
   controls.minDistance = 2.5
   controls.maxDistance = 12
 
+  domTextureMount = document.createElement('div')
+  domTextureMount.className = 'dom-texture-mount'
+  domTextureMount.setAttribute('aria-hidden', 'true')
+  viewport.value.appendChild(domTextureMount)
+
   viewport.value.addEventListener('pointerdown', onPointerDown)
   viewport.value.addEventListener('click', onSceneClick)
   resizeObserver = new ResizeObserver(resizeRenderer)
   resizeObserver.observe(viewport.value)
 
-  buildInsideScene()
-  resizeRenderer()
+  void buildInsideScene().then(() => {
+    resizeRenderer()
+  })
   animate()
 }
 
@@ -870,6 +1348,7 @@ onBeforeUnmount(() => {
   viewport.value?.removeEventListener('click', onSceneClick)
   controls?.dispose()
   renderer?.dispose()
+  domTextureMount?.remove()
 })
 </script>
 
@@ -963,6 +1442,17 @@ onBeforeUnmount(() => {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+:global(.dom-texture-mount) {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
 }
 
 .scene-header {
@@ -1069,8 +1559,100 @@ dd {
   min-height: 100vh;
   place-items: center;
   background: #eef4f8;
-  color: #17212b;
+  color: #17212d;
   font-size: 16px;
+}
+
+:global(.gas-analyzer-screen) {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 8px 10px;
+  border-radius: 2px;
+  background: #e2e2e2;
+  color: #333;
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  line-height: 1.2;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+
+:global(.gas-analyzer-screen__header) {
+  flex-shrink: 0;
+  margin-bottom: 6px;
+  color: #666;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+}
+
+:global(.gas-analyzer-screen__body) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+
+:global(.gas-analyzer-screen__footer) {
+  flex-shrink: 0;
+  margin-top: 6px;
+  color: #333;
+  font-size: 12px;
+  text-align: right;
+}
+
+:global(.gas-analyzer-screen__value) {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+}
+
+:global(.gas-analyzer-screen__value .factor-name) {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+:global(.gas-analyzer-screen__value .factor-value) {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+:global(.gas-analyzer-screen__nox-rows) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+:global(.gas-analyzer-screen__nox-row) {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+:global(.gas-analyzer-screen__nox-row .factor-name) {
+  width: 48px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+:global(.gas-analyzer-screen__nox-row .factor-value) {
+  flex: 1;
+  font-size: 22px;
+  font-weight: 600;
+  text-align: center;
+}
+
+:global(.gas-analyzer-screen__nox-row .unit) {
+  font-size: 14px;
+  text-align: right;
 }
 
 @media (max-width: 640px) {
