@@ -30,7 +30,7 @@ const defaultCameraViews: Record<ViewMode, CameraView> = {
 const cameraViews: Record<ViewMode, CameraView> = structuredClone(defaultCameraViews)
 
 const viewport = ref<HTMLDivElement | null>(null)
-const viewMode = ref<ViewMode>('outside')
+const viewMode = ref<ViewMode>('inside')
 const selectedDevice = ref<DeviceInfo | null>(null)
 const webglUnavailable = ref(false)
 
@@ -127,6 +127,58 @@ function createBox(
   return mesh
 }
 
+function createFlatPanel(
+  name: string,
+  size: [number, number],
+  position: [number, number, number],
+  color: number,
+) {
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(...size),
+    new THREE.MeshBasicMaterial({ color }),
+  )
+  mesh.name = name
+  mesh.position.set(...position)
+  return mesh
+}
+
+function createNameplateLabel(name: string, text: string, position: [number, number, number]) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 128
+
+  const context = canvas.getContext('2d')
+  if (context) {
+    context.clearRect(0, 0, canvas.width, canvas.height)
+    context.fillStyle = '#111827'
+    context.textAlign = 'center'
+    context.textBaseline = 'middle'
+
+    let fontSize = 50
+    do {
+      context.font = `600 ${fontSize}px "Microsoft YaHei", "PingFang SC", sans-serif`
+      fontSize -= 2
+    } while (context.measureText(text).width > 440 && fontSize > 28)
+
+    context.fillText(text, canvas.width / 2, canvas.height / 2)
+  }
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+
+  const label = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.54, 0.095),
+    new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false,
+    }),
+  )
+  label.name = name
+  label.position.set(...position)
+  return label
+}
+
 function createDeviceScreen(id: 'gas-leak-screen' | 'temperature-humidity-screen', x: number) {
   const screen = new THREE.Group()
   screen.name = id
@@ -180,6 +232,7 @@ function clearScene() {
   addLights()
 }
 
+// 构建 外部场景
 function buildOutsideScene() {
   clearScene()
   scene.background = new THREE.Color(0xd9ecff)
@@ -219,6 +272,7 @@ function buildOutsideScene() {
   applyCameraView('outside')
 }
 
+// 空调
 function createAirConditioner(id: 'air-conditioner-1' | 'air-conditioner-2', x: number) {
   const airConditioner = new THREE.Group()
   airConditioner.name = id
@@ -228,9 +282,15 @@ function createAirConditioner(id: 'air-conditioner-1' | 'air-conditioner-2', x: 
   const unit = createBox(`${id}-unit`, [1.6, 0.42, 0.34], [x, 2.1, -1.54], 0xf6f7f4)
   const vent = createBox(`${id}-vent`, [1.35, 0.06, 0.04], [x, 1.92, -1.34], 0x9fa8ad)
   const statusLight = new THREE.Mesh(
-    new THREE.SphereGeometry(0.055, 16, 12),
-    new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x0a8f3d, emissiveIntensity: 1.2 }),
+    new THREE.CylinderGeometry(0.052, 0.052, 0.018, 28),
+    new THREE.MeshStandardMaterial({
+      color: 0x2fbf68,
+      emissive: 0x0a6f35,
+      emissiveIntensity: 0.45,
+      roughness: 0.55,
+    }),
   )
+  statusLight.rotation.x = Math.PI / 2
   statusLight.position.set(x + 0.62, 2.14, -1.33)
 
   airConditioner.add(unit, vent, statusLight)
@@ -242,6 +302,7 @@ function createAirConditioner(id: 'air-conditioner-1' | 'air-conditioner-2', x: 
   return airConditioner
 }
 
+// 排风扇
 function createExhaustFan() {
   const fan = new THREE.Group()
   fan.name = 'exhaust-fan'
@@ -291,6 +352,7 @@ function createExhaustFan() {
   return fan
 }
 
+// 质控单元
 function createQualityControlUnit(x: number) {
   const unit = new THREE.Group()
   unit.name = 'quality-control-unit'
@@ -298,35 +360,43 @@ function createQualityControlUnit(x: number) {
   unit.userData.deviceInfo = deviceInfos['quality-control-unit']
 
   const z = -1.18
+  const frontZ = z + 0.161
+  const detailZ = z + 0.162
   const body = createBox('quality-control-unit-body', [0.76, 1.18, 0.32], [x, 0.67, z], 0xf4f7f8)
-  const header = createBox(
+  body.receiveShadow = false
+  const header = createFlatPanel(
     'quality-control-unit-header',
-    [0.64, 0.16, 0.04],
-    [x, 1.16, z + 0.18],
+    [0.64, 0.16],
+    [x, 1.16, frontZ],
     0xffffff,
   )
-  const upperDoor = createBox(
+  const headerLabel = createNameplateLabel('quality-control-unit-header-label', '质控单元', [
+    x,
+    1.16,
+    detailZ,
+  ])
+  const upperDoor = createFlatPanel(
     'quality-control-unit-upper-door',
-    [0.64, 0.34, 0.03],
-    [x, 0.62, z + 0.18],
+    [0.64, 0.34],
+    [x, 0.62, frontZ],
     0xe8ebef,
   )
-  const lowerDoor = createBox(
+  const lowerDoor = createFlatPanel(
     'quality-control-unit-lower-door',
-    [0.64, 0.34, 0.03],
-    [x, 0.26, z + 0.18],
+    [0.64, 0.34],
+    [x, 0.26, frontZ],
     0xe8ebef,
   )
-  const upperHandle = createBox(
+  const upperHandle = createFlatPanel(
     'quality-control-unit-upper-handle',
-    [0.04, 0.12, 0.02],
-    [x + 0.28, 0.62, z + 0.21],
+    [0.04, 0.12],
+    [x + 0.28, 0.62, detailZ],
     0x9aa5ad,
   )
-  const lowerHandle = createBox(
+  const lowerHandle = createFlatPanel(
     'quality-control-unit-lower-handle',
-    [0.04, 0.12, 0.02],
-    [x + 0.28, 0.26, z + 0.21],
+    [0.04, 0.12],
+    [x + 0.28, 0.26, detailZ],
     0x9aa5ad,
   )
   const leftFoot = createBox(
@@ -342,7 +412,17 @@ function createQualityControlUnit(x: number) {
     0x7b8790,
   )
 
-  unit.add(body, header, upperDoor, lowerDoor, upperHandle, lowerHandle, leftFoot, rightFoot)
+  unit.add(
+    body,
+    header,
+    headerLabel,
+    upperDoor,
+    lowerDoor,
+    upperHandle,
+    lowerHandle,
+    leftFoot,
+    rightFoot,
+  )
 
   ;(
     [
@@ -352,16 +432,16 @@ function createQualityControlUnit(x: number) {
       [x + 0.18, 0.86],
     ] as [number, number][]
   ).forEach(([buttonX, buttonY], index) => {
-    const buttonBase = createBox(
+    const buttonBase = createFlatPanel(
       `quality-control-unit-button-${index + 1}`,
-      [0.24, 0.08, 0.04],
-      [buttonX, buttonY, z + 0.18],
+      [0.24, 0.08],
+      [buttonX, buttonY, frontZ],
       0xffffff,
     )
-    const buttonMark = createBox(
+    const buttonMark = createFlatPanel(
       `quality-control-unit-button-mark-${index + 1}`,
-      [0.07, 0.04, 0.02],
-      [buttonX + 0.07, buttonY, z + 0.21],
+      [0.07, 0.04],
+      [buttonX + 0.07, buttonY, detailZ],
       0x22c55e,
     )
     unit.add(buttonBase, buttonMark)
@@ -375,6 +455,7 @@ function createQualityControlUnit(x: number) {
   return unit
 }
 
+// 颗粒物分析仪
 function createParticleAnalyzer(x: number) {
   const analyzer = new THREE.Group()
   analyzer.name = 'particle-analyzer'
@@ -382,13 +463,21 @@ function createParticleAnalyzer(x: number) {
   analyzer.userData.deviceInfo = deviceInfos['particle-analyzer']
 
   const z = -1.18
+  const frontZ = z + 0.161
+  const detailZ = z + 0.162
   const body = createBox('particle-analyzer-body', [0.76, 1.48, 0.32], [x, 0.82, z], 0xf4f7f8)
-  const header = createBox(
+  body.receiveShadow = false
+  const header = createFlatPanel(
     'particle-analyzer-header',
-    [0.64, 0.18, 0.04],
-    [x, 1.45, z + 0.18],
+    [0.64, 0.18],
+    [x, 1.45, frontZ],
     0xffffff,
   )
+  const headerLabel = createNameplateLabel('particle-analyzer-header-label', '颗粒物分析仪', [
+    x,
+    1.45,
+    detailZ,
+  ])
   const topCap = createBox(
     'particle-analyzer-top-cap',
     [0.32, 0.12, 0.18],
@@ -401,46 +490,40 @@ function createParticleAnalyzer(x: number) {
     [x - 0.22, 1.6, z + 0.1],
     0x22c55e,
   )
-  const panel = createBox(
-    'particle-analyzer-panel',
-    [0.58, 0.28, 0.04],
-    [x, 1.15, z + 0.18],
+  const screen = createFlatPanel(
+    'particle-analyzer-screen',
+    [0.58, 0.28],
+    [x, 1.15, frontZ],
     0xd9d9d9,
   )
-  const valueBar = createBox(
-    'particle-analyzer-value',
-    [0.18, 0.04, 0.02],
-    [x + 0.08, 1.15, z + 0.21],
-    0x25313d,
-  )
-  const upperDoor = createBox(
-    'particle-analyzer-upper-door',
-    [0.64, 0.32, 0.03],
-    [x, 0.82, z + 0.18],
+  const upperBox = createFlatPanel(
+    'particle-analyzer-upper-box',
+    [0.64, 0.26],
+    [x, 0.82, frontZ],
     0xe8ebef,
   )
-  const middleDoor = createBox(
+  const middleDoor = createFlatPanel(
     'particle-analyzer-middle-door',
-    [0.64, 0.32, 0.03],
-    [x, 0.5, z + 0.18],
+    [0.64, 0.26],
+    [x, 0.51, frontZ],
     0xe8ebef,
   )
-  const lowerDoor = createBox(
+  const lowerDoor = createFlatPanel(
     'particle-analyzer-lower-door',
-    [0.64, 0.32, 0.03],
-    [x, 0.18, z + 0.18],
+    [0.64, 0.26],
+    [x, 0.2, frontZ],
     0xe8ebef,
   )
-  const middleHandle = createBox(
+  const middleHandle = createFlatPanel(
     'particle-analyzer-middle-handle',
-    [0.04, 0.1, 0.02],
-    [x - 0.28, 0.5, z + 0.21],
+    [0.04, 0.1],
+    [x - 0.28, 0.51, detailZ],
     0x9aa5ad,
   )
-  const lowerHandle = createBox(
+  const lowerHandle = createFlatPanel(
     'particle-analyzer-lower-handle',
-    [0.04, 0.1, 0.02],
-    [x - 0.28, 0.18, z + 0.21],
+    [0.04, 0.1],
+    [x - 0.28, 0.2, detailZ],
     0x9aa5ad,
   )
   const leftFoot = createBox(
@@ -459,11 +542,11 @@ function createParticleAnalyzer(x: number) {
   analyzer.add(
     body,
     header,
+    headerLabel,
     topCap,
     topLight,
-    panel,
-    valueBar,
-    upperDoor,
+    screen,
+    upperBox,
     middleDoor,
     lowerDoor,
     middleHandle,
@@ -480,6 +563,7 @@ function createParticleAnalyzer(x: number) {
   return analyzer
 }
 
+// 气体分析仪
 function createGasAnalyzer(x: number) {
   const analyzer = new THREE.Group()
   analyzer.name = 'gas-analyzer'
@@ -487,8 +571,16 @@ function createGasAnalyzer(x: number) {
   analyzer.userData.deviceInfo = deviceInfos['gas-analyzer']
 
   const z = -1.18
+  const frontZ = z + 0.161
+  const detailZ = z + 0.162
   const body = createBox('gas-analyzer-body', [0.76, 1.48, 0.32], [x, 0.82, z], 0xf4f7f8)
-  const header = createBox('gas-analyzer-header', [0.64, 0.18, 0.04], [x, 1.45, z + 0.18], 0xffffff)
+  body.receiveShadow = false
+  const header = createFlatPanel('gas-analyzer-header', [0.64, 0.18], [x, 1.45, frontZ], 0xffffff)
+  const headerLabel = createNameplateLabel('gas-analyzer-header-label', '气体分析仪', [
+    x,
+    1.45,
+    detailZ,
+  ])
   const topCap = createBox(
     'gas-analyzer-top-cap',
     [0.32, 0.12, 0.18],
@@ -514,22 +606,16 @@ function createGasAnalyzer(x: number) {
     0x7b8790,
   )
 
-  analyzer.add(body, header, topCap, topLight, leftFoot, rightFoot)
+  analyzer.add(body, header, headerLabel, topCap, topLight, leftFoot, rightFoot)
 
   ;[1.12, 0.78, 0.44].forEach((y, index) => {
-    const panel = createBox(
+    const panel = createFlatPanel(
       `gas-analyzer-panel-${index + 1}`,
-      [0.58, 0.26, 0.04],
-      [x, y, z + 0.18],
+      [0.58, 0.26],
+      [x, y, frontZ],
       0xd9d9d9,
     )
-    const valueBar = createBox(
-      `gas-analyzer-value-${index + 1}`,
-      [0.18, 0.04, 0.02],
-      [x + 0.08, y, z + 0.21],
-      0x25313d,
-    )
-    analyzer.add(panel, valueBar)
+    analyzer.add(panel)
   })
 
   analyzer.traverse((object) => {
@@ -540,6 +626,7 @@ function createGasAnalyzer(x: number) {
   return analyzer
 }
 
+// 其他仪器
 function createOtherAnalyzer(x: number) {
   const analyzer = new THREE.Group()
   analyzer.name = 'other-analyzer'
@@ -547,47 +634,44 @@ function createOtherAnalyzer(x: number) {
   analyzer.userData.deviceInfo = deviceInfos['other-analyzer']
 
   const z = -1.18
+  const frontZ = z + 0.161
+  const detailZ = z + 0.162
   const body = createBox('other-analyzer-body', [0.76, 1.48, 0.32], [x, 0.82, z], 0xf4f7f8)
-  const header = createBox(
-    'other-analyzer-header',
-    [0.64, 0.18, 0.04],
-    [x, 1.45, z + 0.18],
-    0xffffff,
-  )
-  const topPanel = createBox(
+  body.receiveShadow = false
+  const header = createFlatPanel('other-analyzer-header', [0.64, 0.18], [x, 1.45, frontZ], 0xffffff)
+  const headerLabel = createNameplateLabel('other-analyzer-header-label', '其他', [
+    x,
+    1.45,
+    detailZ,
+  ])
+  const topPanel = createFlatPanel(
     'other-analyzer-panel',
-    [0.58, 0.28, 0.04],
-    [x, 1.15, z + 0.18],
+    [0.58, 0.28],
+    [x, 1.15, frontZ],
     0xd9d9d9,
   )
-  const valueBar = createBox(
-    'other-analyzer-value',
-    [0.18, 0.04, 0.02],
-    [x + 0.08, 1.15, z + 0.21],
-    0x25313d,
-  )
-  const upperDoor = createBox(
+  const upperDoor = createFlatPanel(
     'other-analyzer-upper-door',
-    [0.64, 0.42, 0.03],
-    [x, 0.78, z + 0.18],
+    [0.64, 0.42],
+    [x, 0.78, frontZ],
     0xe8ebef,
   )
-  const lowerDoor = createBox(
+  const lowerDoor = createFlatPanel(
     'other-analyzer-lower-door',
-    [0.64, 0.42, 0.03],
-    [x, 0.34, z + 0.18],
+    [0.64, 0.42],
+    [x, 0.34, frontZ],
     0xe8ebef,
   )
-  const upperHandle = createBox(
+  const upperHandle = createFlatPanel(
     'other-analyzer-upper-handle',
-    [0.04, 0.12, 0.02],
-    [x - 0.28, 0.78, z + 0.21],
+    [0.04, 0.12],
+    [x - 0.28, 0.78, detailZ],
     0x9aa5ad,
   )
-  const lowerHandle = createBox(
+  const lowerHandle = createFlatPanel(
     'other-analyzer-lower-handle',
-    [0.04, 0.12, 0.02],
-    [x - 0.28, 0.34, z + 0.21],
+    [0.04, 0.12],
+    [x - 0.28, 0.34, detailZ],
     0x9aa5ad,
   )
   const leftFoot = createBox(
@@ -606,8 +690,8 @@ function createOtherAnalyzer(x: number) {
   analyzer.add(
     body,
     header,
+    headerLabel,
     topPanel,
-    valueBar,
     upperDoor,
     lowerDoor,
     upperHandle,
@@ -624,6 +708,7 @@ function createOtherAnalyzer(x: number) {
   return analyzer
 }
 
+// 构建 内部场景
 function buildInsideScene() {
   clearScene()
   scene.background = new THREE.Color(0xeef4f8)
@@ -771,7 +856,7 @@ function initScene() {
   resizeObserver = new ResizeObserver(resizeRenderer)
   resizeObserver.observe(viewport.value)
 
-  buildOutsideScene()
+  buildInsideScene()
   resizeRenderer()
   animate()
 }
