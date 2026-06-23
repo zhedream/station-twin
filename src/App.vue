@@ -176,12 +176,12 @@ const deviceInfos: Record<
   'other-analyzer': {
     name: '其他',
     status: '离线',
-    temperature: 'PM₁₀ - ug/m³',
+    temperature: 'PM₁₀ -- ug/m³',
   },
   'particle-analyzer': {
     name: '颗粒物分析仪',
     status: '离线',
-    temperature: 'PM₂.₅ -',
+    temperature: 'PM₂.₅ -- ug/m³',
   },
   'quality-control-unit': {
     name: '质控单元',
@@ -551,32 +551,63 @@ async function createGasAnalyzerScreenPanel(
   return mesh
 }
 
-function createNameplateLabel(name: string, text: string, position: [number, number, number]) {
+const deviceNameplateLayout = {
+  panelSize: [0.64, 0.11] as [number, number],
+  labelSize: [0.52, 0.062] as [number, number],
+  pixelsPerUnit: 1000,
+  maxTextWidthRatio: 0.86,
+  startFontSizeRatio: 0.55,
+  minFontSizeRatio: 0.36,
+}
+
+function getDeviceNameplateTextureMetrics() {
+  const [worldWidth, worldHeight] = deviceNameplateLayout.labelSize
+  const dpr = getTextureDevicePixelRatio()
+  const logicalWidth = Math.round(worldWidth * deviceNameplateLayout.pixelsPerUnit)
+  const logicalHeight = Math.round(worldHeight * deviceNameplateLayout.pixelsPerUnit)
+
+  return {
+    logicalWidth,
+    logicalHeight,
+    canvasWidth: logicalWidth * dpr,
+    canvasHeight: logicalHeight * dpr,
+    dpr,
+  }
+}
+
+function createDeviceNameplateLabel(name: string, text: string, position: [number, number, number]) {
+  const metrics = getDeviceNameplateTextureMetrics()
   const canvas = document.createElement('canvas')
-  canvas.width = 512
-  canvas.height = 128
+  canvas.width = metrics.canvasWidth
+  canvas.height = metrics.canvasHeight
 
   const context = canvas.getContext('2d')
   if (context) {
-    context.clearRect(0, 0, canvas.width, canvas.height)
+    context.scale(metrics.dpr, metrics.dpr)
+    context.clearRect(0, 0, metrics.logicalWidth, metrics.logicalHeight)
     context.fillStyle = '#111827'
     context.textAlign = 'center'
     context.textBaseline = 'middle'
 
-    let fontSize = 50
+    const maxTextWidth = metrics.logicalWidth * deviceNameplateLayout.maxTextWidthRatio
+    let fontSize = Math.round(metrics.logicalHeight * deviceNameplateLayout.startFontSizeRatio)
+    const minFontSize = Math.round(metrics.logicalHeight * deviceNameplateLayout.minFontSizeRatio)
+
     do {
       context.font = `600 ${fontSize}px "Microsoft YaHei", "PingFang SC", sans-serif`
-      fontSize -= 2
-    } while (context.measureText(text).width > 440 && fontSize > 28)
+      fontSize -= 1
+    } while (context.measureText(text).width > maxTextWidth && fontSize > minFontSize)
 
-    context.fillText(text, canvas.width / 2, canvas.height / 2)
+    context.fillText(text, metrics.logicalWidth / 2, metrics.logicalHeight / 2)
   }
 
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
+  texture.minFilter = THREE.LinearFilter
+  texture.magFilter = THREE.LinearFilter
 
   const label = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.54, 0.095),
+    new THREE.PlaneGeometry(...deviceNameplateLayout.labelSize),
     new THREE.MeshBasicMaterial({
       map: texture,
       transparent: true,
@@ -586,6 +617,86 @@ function createNameplateLabel(name: string, text: string, position: [number, num
   label.name = name
   label.position.set(...position)
   return label
+}
+
+function createDeviceNameplate(
+  panelName: string,
+  labelName: string,
+  title: string,
+  x: number,
+  headerY: number,
+  frontZ: number,
+  detailZ: number,
+) {
+  const header = createFlatPanel(panelName, deviceNameplateLayout.panelSize, [x, headerY, frontZ], 0xffffff)
+  const headerLabel = createDeviceNameplateLabel(labelName, title, [x, headerY, detailZ])
+  return { header, headerLabel }
+}
+
+const analyzerBodyLayout = {
+  bodyCenterY: 0.82,
+  bodyHalfHeight: 1.48 / 2,
+  screenMarginTop: 0.016,
+  screenMarginBottom: 0.036,
+  panelGap: 0.028,
+  panelWidth: 0.56,
+  singleHeightRatio: 0.21,
+  noxHeightRatio: 0.31,
+  chassisGap: 0.024,
+  chassisSectionGap: 0.024,
+  chassisPanelWidth: 0.64,
+}
+
+type AnalyzerBodyLayoutMetrics = {
+  screenAreaTop: number
+  screenAreaBottom: number
+  panelWidth: number
+  panelGap: number
+  singlePanelHeight: number
+  noxPanelHeight: number
+}
+
+function getAnalyzerBodyLayoutMetrics(headerY: number): AnalyzerBodyLayoutMetrics {
+  const bodyBottom = analyzerBodyLayout.bodyCenterY - analyzerBodyLayout.bodyHalfHeight
+  const headerBottom = headerY - deviceNameplateLayout.panelSize[1] / 2
+  const screenAreaTop = headerBottom - analyzerBodyLayout.screenMarginTop
+  const screenAreaBottom = bodyBottom + analyzerBodyLayout.screenMarginBottom
+  const availableHeight = screenAreaTop - screenAreaBottom
+  const gapTotal = analyzerBodyLayout.panelGap * 3
+  const contentHeight = availableHeight - gapTotal
+  const heightRatioSum =
+    analyzerBodyLayout.singleHeightRatio * 3 + analyzerBodyLayout.noxHeightRatio
+  const singlePanelHeight =
+    (contentHeight * analyzerBodyLayout.singleHeightRatio) / heightRatioSum
+  const noxPanelHeight = (contentHeight * analyzerBodyLayout.noxHeightRatio) / heightRatioSum
+
+  return {
+    screenAreaTop,
+    screenAreaBottom,
+    panelWidth: analyzerBodyLayout.panelWidth,
+    panelGap: analyzerBodyLayout.panelGap,
+    singlePanelHeight,
+    noxPanelHeight,
+  }
+}
+
+function getStackedSectionCenters(
+  areaTop: number,
+  areaBottom: number,
+  sectionCount: number,
+  sectionGap: number,
+) {
+  const gapTotal = sectionGap * (sectionCount - 1)
+  const sectionHeight = (areaTop - areaBottom - gapTotal) / sectionCount
+  const centers: number[] = []
+  let nextTop = areaTop
+
+  for (let index = 0; index < sectionCount; index++) {
+    centers.push(nextTop - sectionHeight / 2)
+    nextTop -= sectionHeight + sectionGap
+  }
+
+  return { sectionHeight, centers }
 }
 
 function createDeviceScreen(id: 'gas-leak-screen' | 'temperature-humidity-screen', x: number) {
@@ -773,17 +884,16 @@ function createQualityControlUnit(x: number) {
   const detailZ = z + 0.162
   const body = createBox('quality-control-unit-body', [0.76, 1.18, 0.32], [x, 0.67, z], 0xf4f7f8)
   body.receiveShadow = false
-  const header = createFlatPanel(
+  const headerY = 1.16
+  const { header, headerLabel } = createDeviceNameplate(
     'quality-control-unit-header',
-    [0.64, 0.16],
-    [x, 1.16, frontZ],
-    0xffffff,
-  )
-  const headerLabel = createNameplateLabel('quality-control-unit-header-label', '质控单元', [
+    'quality-control-unit-header-label',
+    '质控单元',
     x,
-    1.16,
+    headerY,
+    frontZ,
     detailZ,
-  ])
+  )
   const upperDoor = createFlatPanel(
     'quality-control-unit-upper-door',
     [0.64, 0.34],
@@ -865,7 +975,7 @@ function createQualityControlUnit(x: number) {
 }
 
 // 颗粒物分析仪
-function createParticleAnalyzer(x: number) {
+async function createParticleAnalyzer(x: number) {
   const analyzer = new THREE.Group()
   analyzer.name = 'particle-analyzer'
   analyzer.userData.kind = 'device'
@@ -876,17 +986,16 @@ function createParticleAnalyzer(x: number) {
   const detailZ = z + 0.162
   const body = createBox('particle-analyzer-body', [0.76, 1.48, 0.32], [x, 0.82, z], 0xf4f7f8)
   body.receiveShadow = false
-  const header = createFlatPanel(
+  const headerY = 1.485
+  const { header, headerLabel } = createDeviceNameplate(
     'particle-analyzer-header',
-    [0.64, 0.18],
-    [x, 1.45, frontZ],
-    0xffffff,
-  )
-  const headerLabel = createNameplateLabel('particle-analyzer-header-label', '颗粒物分析仪', [
+    'particle-analyzer-header-label',
+    '颗粒物分析仪',
     x,
-    1.45,
+    headerY,
+    frontZ,
     detailZ,
-  ])
+  )
   const topCap = createBox(
     'particle-analyzer-top-cap',
     [0.32, 0.12, 0.18],
@@ -899,42 +1008,6 @@ function createParticleAnalyzer(x: number) {
     [x - 0.22, 1.6, z + 0.1],
     0x22c55e,
   )
-  const screen = createFlatPanel(
-    'particle-analyzer-screen',
-    [0.58, 0.28],
-    [x, 1.15, frontZ],
-    0xd9d9d9,
-  )
-  const upperBox = createFlatPanel(
-    'particle-analyzer-upper-box',
-    [0.64, 0.26],
-    [x, 0.82, frontZ],
-    0xe8ebef,
-  )
-  const middleDoor = createFlatPanel(
-    'particle-analyzer-middle-door',
-    [0.64, 0.26],
-    [x, 0.51, frontZ],
-    0xe8ebef,
-  )
-  const lowerDoor = createFlatPanel(
-    'particle-analyzer-lower-door',
-    [0.64, 0.26],
-    [x, 0.2, frontZ],
-    0xe8ebef,
-  )
-  const middleHandle = createFlatPanel(
-    'particle-analyzer-middle-handle',
-    [0.04, 0.1],
-    [x - 0.28, 0.51, detailZ],
-    0x9aa5ad,
-  )
-  const lowerHandle = createFlatPanel(
-    'particle-analyzer-lower-handle',
-    [0.04, 0.1],
-    [x - 0.28, 0.2, detailZ],
-    0x9aa5ad,
-  )
   const leftFoot = createBox(
     'particle-analyzer-left-foot',
     [0.08, 0.08, 0.08],
@@ -946,6 +1019,67 @@ function createParticleAnalyzer(x: number) {
     [0.08, 0.08, 0.08],
     [x + 0.28, 0.04, z + 0.08],
     0x7b8790,
+  )
+
+  const layout = getAnalyzerBodyLayoutMetrics(headerY)
+  const screenHeight = layout.singlePanelHeight
+  const screenCenterY = layout.screenAreaTop - screenHeight / 2
+  const offlineStatus = deviceInfos['particle-analyzer'].status
+  const screen = await createGasAnalyzerScreenPanel(
+    'particle-analyzer-screen-pm25',
+    [layout.panelWidth, screenHeight],
+    [x, screenCenterY, frontZ],
+    {
+      status: offlineStatus,
+      layout: 'single',
+      name: 'PM₂.₅',
+      value: '--',
+      unit: 'ug/m³',
+    },
+  )
+
+  const chassisAreaTop =
+    layout.screenAreaTop - screenHeight - analyzerBodyLayout.chassisGap
+  const { sectionHeight, centers } = getStackedSectionCenters(
+    chassisAreaTop,
+    layout.screenAreaBottom,
+    3,
+    analyzerBodyLayout.chassisSectionGap,
+  )
+  const chassisPanelWidth = analyzerBodyLayout.chassisPanelWidth
+  const upperCenterY = centers[0] ?? layout.screenAreaBottom
+  const middleCenterY = centers[1] ?? layout.screenAreaBottom
+  const lowerCenterY = centers[2] ?? layout.screenAreaBottom
+
+  const upperBox = createFlatPanel(
+    'particle-analyzer-upper-box',
+    [chassisPanelWidth, sectionHeight],
+    [x, upperCenterY, frontZ],
+    0xe8ebef,
+  )
+  const middleDoor = createFlatPanel(
+    'particle-analyzer-middle-door',
+    [chassisPanelWidth, sectionHeight],
+    [x, middleCenterY, frontZ],
+    0xe8ebef,
+  )
+  const lowerDoor = createFlatPanel(
+    'particle-analyzer-lower-door',
+    [chassisPanelWidth, sectionHeight],
+    [x, lowerCenterY, frontZ],
+    0xe8ebef,
+  )
+  const middleHandle = createFlatPanel(
+    'particle-analyzer-middle-handle',
+    [0.04, Math.min(0.1, sectionHeight * 0.38)],
+    [x - 0.28, middleCenterY, detailZ],
+    0x9aa5ad,
+  )
+  const lowerHandle = createFlatPanel(
+    'particle-analyzer-lower-handle',
+    [0.04, Math.min(0.1, sectionHeight * 0.38)],
+    [x - 0.28, lowerCenterY, detailZ],
+    0x9aa5ad,
   )
 
   analyzer.add(
@@ -984,12 +1118,16 @@ async function createGasAnalyzer(x: number) {
   const detailZ = z + 0.162
   const body = createBox('gas-analyzer-body', [0.76, 1.48, 0.32], [x, 0.82, z], 0xf4f7f8)
   body.receiveShadow = false
-  const header = createFlatPanel('gas-analyzer-header', [0.64, 0.18], [x, 1.45, frontZ], 0xffffff)
-  const headerLabel = createNameplateLabel('gas-analyzer-header-label', '气体分析仪', [
+  const headerY = 1.485
+  const { header, headerLabel } = createDeviceNameplate(
+    'gas-analyzer-header',
+    'gas-analyzer-header-label',
+    '气体分析仪',
     x,
-    1.45,
+    headerY,
+    frontZ,
     detailZ,
-  ])
+  )
   const topCap = createBox(
     'gas-analyzer-top-cap',
     [0.32, 0.12, 0.18],
@@ -1017,11 +1155,7 @@ async function createGasAnalyzer(x: number) {
 
   analyzer.add(body, header, headerLabel, topCap, topLight, leftFoot, rightFoot)
 
-  const panelWidth = 0.56
-  const panelGap = 0.045
-  const singlePanelHeight = 0.21
-  const noxPanelHeight = 0.31
-  const screenTop = 1.31
+  const layout = getAnalyzerBodyLayoutMetrics(headerY)
   const offlineStatus = deviceInfos['gas-analyzer'].status
 
   const screenLayouts: {
@@ -1031,7 +1165,7 @@ async function createGasAnalyzer(x: number) {
   }[] = [
     {
       name: 'gas-analyzer-screen-so2',
-      height: singlePanelHeight,
+      height: layout.singlePanelHeight,
       data: {
         status: offlineStatus,
         layout: 'single',
@@ -1042,7 +1176,7 @@ async function createGasAnalyzer(x: number) {
     },
     {
       name: 'gas-analyzer-screen-nox',
-      height: noxPanelHeight,
+      height: layout.noxPanelHeight,
       data: {
         status: offlineStatus,
         layout: 'nox',
@@ -1055,7 +1189,7 @@ async function createGasAnalyzer(x: number) {
     },
     {
       name: 'gas-analyzer-screen-co',
-      height: singlePanelHeight,
+      height: layout.singlePanelHeight,
       data: {
         status: offlineStatus,
         layout: 'single',
@@ -1066,7 +1200,7 @@ async function createGasAnalyzer(x: number) {
     },
     {
       name: 'gas-analyzer-screen-o3',
-      height: singlePanelHeight,
+      height: layout.singlePanelHeight,
       data: {
         status: offlineStatus,
         layout: 'single',
@@ -1077,17 +1211,17 @@ async function createGasAnalyzer(x: number) {
     },
   ]
 
-  let nextTop = screenTop
+  let nextTop = layout.screenAreaTop
   for (const { name, height, data } of screenLayouts) {
     const centerY = nextTop - height / 2
     const panel = await createGasAnalyzerScreenPanel(
       name,
-      [panelWidth, height],
+      [layout.panelWidth, height],
       [x, centerY, frontZ],
       data,
     )
     analyzer.add(panel)
-    nextTop -= height + panelGap
+    nextTop -= height + layout.panelGap
   }
 
   analyzer.traverse((object) => {
@@ -1099,7 +1233,7 @@ async function createGasAnalyzer(x: number) {
 }
 
 // 其他仪器
-function createOtherAnalyzer(x: number) {
+async function createOtherAnalyzer(x: number) {
   const analyzer = new THREE.Group()
   analyzer.name = 'other-analyzer'
   analyzer.userData.kind = 'device'
@@ -1110,41 +1244,15 @@ function createOtherAnalyzer(x: number) {
   const detailZ = z + 0.162
   const body = createBox('other-analyzer-body', [0.76, 1.48, 0.32], [x, 0.82, z], 0xf4f7f8)
   body.receiveShadow = false
-  const header = createFlatPanel('other-analyzer-header', [0.64, 0.18], [x, 1.45, frontZ], 0xffffff)
-  const headerLabel = createNameplateLabel('other-analyzer-header-label', '其他', [
+  const headerY = 1.485
+  const { header, headerLabel } = createDeviceNameplate(
+    'other-analyzer-header',
+    'other-analyzer-header-label',
+    '其他',
     x,
-    1.45,
+    headerY,
+    frontZ,
     detailZ,
-  ])
-  const topPanel = createFlatPanel(
-    'other-analyzer-panel',
-    [0.58, 0.28],
-    [x, 1.15, frontZ],
-    0xd9d9d9,
-  )
-  const upperDoor = createFlatPanel(
-    'other-analyzer-upper-door',
-    [0.64, 0.42],
-    [x, 0.78, frontZ],
-    0xe8ebef,
-  )
-  const lowerDoor = createFlatPanel(
-    'other-analyzer-lower-door',
-    [0.64, 0.42],
-    [x, 0.34, frontZ],
-    0xe8ebef,
-  )
-  const upperHandle = createFlatPanel(
-    'other-analyzer-upper-handle',
-    [0.04, 0.12],
-    [x - 0.28, 0.78, detailZ],
-    0x9aa5ad,
-  )
-  const lowerHandle = createFlatPanel(
-    'other-analyzer-lower-handle',
-    [0.04, 0.12],
-    [x - 0.28, 0.34, detailZ],
-    0x9aa5ad,
   )
   const leftFoot = createBox(
     'other-analyzer-left-foot',
@@ -1159,11 +1267,66 @@ function createOtherAnalyzer(x: number) {
     0x7b8790,
   )
 
+  const layout = getAnalyzerBodyLayoutMetrics(headerY)
+  const screenHeight = layout.singlePanelHeight
+  const screenCenterY = layout.screenAreaTop - screenHeight / 2
+  const offlineStatus = deviceInfos['other-analyzer'].status
+  const screen = await createGasAnalyzerScreenPanel(
+    'other-analyzer-screen-pm10',
+    [layout.panelWidth, screenHeight],
+    [x, screenCenterY, frontZ],
+    {
+      status: offlineStatus,
+      layout: 'single',
+      name: 'PM₁₀',
+      value: '--',
+      unit: 'ug/m³',
+    },
+  )
+
+  const chassisAreaTop =
+    layout.screenAreaTop - screenHeight - analyzerBodyLayout.chassisGap
+  const { sectionHeight, centers } = getStackedSectionCenters(
+    chassisAreaTop,
+    layout.screenAreaBottom,
+    2,
+    analyzerBodyLayout.chassisSectionGap,
+  )
+  const chassisPanelWidth = analyzerBodyLayout.chassisPanelWidth
+  const upperCenterY = centers[0] ?? layout.screenAreaBottom
+  const lowerCenterY = centers[1] ?? layout.screenAreaBottom
+  const handleHeight = Math.min(0.12, sectionHeight * 0.38)
+
+  const upperDoor = createFlatPanel(
+    'other-analyzer-upper-door',
+    [chassisPanelWidth, sectionHeight],
+    [x, upperCenterY, frontZ],
+    0xe8ebef,
+  )
+  const lowerDoor = createFlatPanel(
+    'other-analyzer-lower-door',
+    [chassisPanelWidth, sectionHeight],
+    [x, lowerCenterY, frontZ],
+    0xe8ebef,
+  )
+  const upperHandle = createFlatPanel(
+    'other-analyzer-upper-handle',
+    [0.04, handleHeight],
+    [x - 0.28, upperCenterY, detailZ],
+    0x9aa5ad,
+  )
+  const lowerHandle = createFlatPanel(
+    'other-analyzer-lower-handle',
+    [0.04, handleHeight],
+    [x - 0.28, lowerCenterY, detailZ],
+    0x9aa5ad,
+  )
+
   analyzer.add(
     body,
     header,
     headerLabel,
-    topPanel,
+    screen,
     upperDoor,
     lowerDoor,
     upperHandle,
@@ -1202,9 +1365,9 @@ async function buildInsideScene() {
   const rightAirConditioner = createAirConditioner('air-conditioner-2', 1.6)
   const exhaustFan = createExhaustFan()
   const qualityControlUnit = createQualityControlUnit(0.35)
-  const particleAnalyzer = createParticleAnalyzer(1.2)
+  const particleAnalyzer = await createParticleAnalyzer(1.2)
   const gasAnalyzer = await createGasAnalyzer(2.05)
-  const otherAnalyzer = createOtherAnalyzer(2.9)
+  const otherAnalyzer = await createOtherAnalyzer(2.9)
   const gasLeakScreen = createDeviceScreen('gas-leak-screen', -1.6)
   const temperatureHumidityScreen = createDeviceScreen('temperature-humidity-screen', 1.6)
   scene.add(
