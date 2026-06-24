@@ -1,6 +1,6 @@
 # 文档中心
 
-[文档索引](docs/README.md) @docs/README.md
+> 站房数字孪生系统完整文档
 
 AGENTS 是 AI Agent 的文档，用于指导 AI Agent 如何使用和开发。
 
@@ -49,16 +49,21 @@ AGENTS 是 AI Agent 的文档，用于指导 AI Agent 如何使用和开发。
 - [DOM 纹理](three-dom.md) - DOM 转纹理技术
 - [材质光照](three-material-lighting.md) - 材质和光照配置
 
-### 📈 项目管理
+### 📈 项目历史
 
 - [重构进度](refactor-progress.md) - 重构进度记录
-- [重构报告](../.claude/plans/refactor-final-report.md) - 完整重构报告
+- [重构历史](refactor-history.md) - 完整重构历史文档
+
+### 🛠️ 开发工具
+
+- [文档索引检查脚本](check-index.mjs) - 检查文档索引完整性
 
 ## 🗂️ 文档结构
 
 ```
 docs/
 ├── README.md                      # 本文件 - 文档索引
+├── check-index.mjs               # 文档索引检查脚本
 ├── 需求.md                        # 需求文档
 ├── 推荐.md                        # 技术推荐
 ├── architecture.md               # 架构文档
@@ -66,6 +71,7 @@ docs/
 ├── three-dom.md                  # DOM 纹理技术
 ├── three-material-lighting.md    # 材质光照
 ├── refactor-progress.md          # 重构进度
+├── refactor-history.md           # 重构历史
 └── api/                          # API 文档
     └── README.md                 # API 参考
 ```
@@ -138,7 +144,7 @@ docs/
 ### 架构师/技术 Leader 路径
 
 1. 阅读 [architecture.md](architecture.md) 了解架构
-2. 查看 [重构报告](../.claude/plans/refactor-final-report.md) 了解历史
+2. 查看 [重构历史](refactor-history.md) 了解重构过程
 3. 审阅代码结构和模块划分
 4. 评估技术选型和优化空间
 
