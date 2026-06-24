@@ -150,7 +150,8 @@ const deviceInfos: Record<
   | 'gas-analyzer'
   | 'other-analyzer'
   | 'particle-analyzer'
-  | 'quality-control-unit',
+  | 'quality-control-unit'
+  | 'gas-cylinders',
   DeviceInfo
 > = {
   'air-conditioner-1': {
@@ -188,6 +189,11 @@ const deviceInfos: Record<
     status: '在线',
     temperature: 'SO₂ / CO / NO₂ / O₃ 正常',
   },
+  'gas-cylinders': {
+    name: '标气瓶',
+    status: '在线',
+    temperature: 'SO₂ 4MPa / NO 1MPa / CO 2MPa',
+  },
   'gas-leak-screen': {
     name: '标气泄露',
     status: '在线',
@@ -200,7 +206,7 @@ const deviceInfos: Record<
   },
 }
 
-function createMaterial(color: number, roughness = 0.75) {
+function createMaterial(color: number, roughness = 0.92) {
   return new THREE.MeshStandardMaterial({
     color,
     roughness,
@@ -235,6 +241,68 @@ function createFlatPanel(
   mesh.name = name
   mesh.position.set(...position)
   return mesh
+}
+
+// 创建带描边的面板（用于抽屉门等需要边框的元素）
+function createPanelWithBorder(
+  name: string,
+  size: [number, number],
+  position: [number, number, number],
+  color: number,
+  borderColor = 0x8a9199,
+  borderWidth = 0.006,
+) {
+  const group = new THREE.Group()
+  group.name = name
+
+  // 主面板
+  const panel = new THREE.Mesh(
+    new THREE.PlaneGeometry(...size),
+    new THREE.MeshBasicMaterial({ color }),
+  )
+  panel.name = `${name}-panel`
+  group.add(panel)
+
+  // 四条边框
+  const [width, height] = size
+  const halfW = width / 2
+  const halfH = height / 2
+  const borderMaterial = new THREE.MeshBasicMaterial({ color: borderColor })
+
+  // 上边框
+  const topBorder = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, borderWidth),
+    borderMaterial,
+  )
+  topBorder.position.set(0, halfH, 0.0001)
+  group.add(topBorder)
+
+  // 下边框
+  const bottomBorder = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, borderWidth),
+    borderMaterial,
+  )
+  bottomBorder.position.set(0, -halfH, 0.0001)
+  group.add(bottomBorder)
+
+  // 左边框
+  const leftBorder = new THREE.Mesh(
+    new THREE.PlaneGeometry(borderWidth, height),
+    borderMaterial,
+  )
+  leftBorder.position.set(-halfW, 0, 0.0001)
+  group.add(leftBorder)
+
+  // 右边框
+  const rightBorder = new THREE.Mesh(
+    new THREE.PlaneGeometry(borderWidth, height),
+    borderMaterial,
+  )
+  rightBorder.position.set(halfW, 0, 0.0001)
+  group.add(rightBorder)
+
+  group.position.set(...position)
+  return group
 }
 
 type GasAnalyzerScreenLayout = 'single' | 'nox'
@@ -537,6 +605,10 @@ async function createGasAnalyzerScreenPanel(
   texture.magFilter = THREE.LinearFilter
   texture.anisotropy = renderer?.capabilities.getMaxAnisotropy?.() ?? 1
 
+  const group = new THREE.Group()
+  group.name = name
+
+  // 屏幕主体
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(worldWidth, worldHeight),
     new THREE.MeshBasicMaterial({
@@ -545,10 +617,51 @@ async function createGasAnalyzerScreenPanel(
       depthTest: true,
     }),
   )
-  mesh.name = name
-  mesh.position.set(...position)
+  mesh.name = `${name}-screen`
   mesh.renderOrder = 0
-  return mesh
+  group.add(mesh)
+
+  // 添加描边
+  const borderColor = 0x8a9199
+  const borderWidth = 0.006
+  const halfW = worldWidth / 2
+  const halfH = worldHeight / 2
+  const borderMaterial = new THREE.MeshBasicMaterial({ color: borderColor })
+
+  // 上边框
+  const topBorder = new THREE.Mesh(
+    new THREE.PlaneGeometry(worldWidth, borderWidth),
+    borderMaterial,
+  )
+  topBorder.position.set(0, halfH, 0.0001)
+  group.add(topBorder)
+
+  // 下边框
+  const bottomBorder = new THREE.Mesh(
+    new THREE.PlaneGeometry(worldWidth, borderWidth),
+    borderMaterial,
+  )
+  bottomBorder.position.set(0, -halfH, 0.0001)
+  group.add(bottomBorder)
+
+  // 左边框
+  const leftBorder = new THREE.Mesh(
+    new THREE.PlaneGeometry(borderWidth, worldHeight),
+    borderMaterial,
+  )
+  leftBorder.position.set(-halfW, 0, 0.0001)
+  group.add(leftBorder)
+
+  // 右边框
+  const rightBorder = new THREE.Mesh(
+    new THREE.PlaneGeometry(borderWidth, worldHeight),
+    borderMaterial,
+  )
+  rightBorder.position.set(halfW, 0, 0.0001)
+  group.add(rightBorder)
+
+  group.position.set(...position)
+  return group
 }
 
 const deviceNameplateLayout = {
@@ -628,7 +741,12 @@ function createDeviceNameplate(
   frontZ: number,
   detailZ: number,
 ) {
-  const header = createFlatPanel(panelName, deviceNameplateLayout.panelSize, [x, headerY, frontZ], 0xffffff)
+  const header = createPanelWithBorder(
+    panelName,
+    deviceNameplateLayout.panelSize,
+    [x, headerY, frontZ],
+    0xffffff,
+  )
   const headerLabel = createDeviceNameplateLabel(labelName, title, [x, headerY, detailZ])
   return { header, headerLabel }
 }
@@ -737,11 +855,13 @@ function applyCameraView(mode: ViewMode) {
 }
 
 function addLights() {
-  const ambient = new THREE.HemisphereLight(0xdcefff, 0x53635a, 2.6)
+  // 环境光 - 提高强度，使用纯白色，模拟室内明亮光照
+  const ambient = new THREE.HemisphereLight(0xffffff, 0xffffff, 2.0)
   scene.add(ambient)
 
-  const sun = new THREE.DirectionalLight(0xffffff, 2.4)
-  sun.position.set(5, 8, 4)
+  // 方向光(主光源) - 提高强度
+  const sun = new THREE.DirectionalLight(0xffffff, 1.8)
+  sun.position.set(3, 6, 5)  // 调整角度，减少顶部过曝
   sun.castShadow = true
   scene.add(sun)
 }
@@ -799,7 +919,7 @@ function createAirConditioner(id: 'air-conditioner-1' | 'air-conditioner-2', x: 
   airConditioner.userData.kind = 'device'
   airConditioner.userData.deviceInfo = deviceInfos[id]
 
-  const unit = createBox(`${id}-unit`, [1.6, 0.42, 0.34], [x, 2.1, -1.54], 0xf6f7f4)
+  const unit = createBox(`${id}-unit`, [1.6, 0.42, 0.34], [x, 2.1, -1.54], 0xfafafa)
   const vent = createBox(`${id}-vent`, [1.35, 0.06, 0.04], [x, 1.92, -1.34], 0x9fa8ad)
   const statusLight = new THREE.Mesh(
     new THREE.CylinderGeometry(0.052, 0.052, 0.018, 28),
@@ -832,23 +952,42 @@ function createExhaustFan() {
   const centerX = -0.45
   const centerY = 2.08
   const centerZ = -1.52
+
+  // 白色方形外壳
   const panel = createBox(
     'exhaust-fan-panel',
     [0.68, 0.68, 0.08],
     [centerX, centerY, -1.62],
-    0xdbe6eb,
+    0xfafafa,
   )
-  const bladeMaterial = new THREE.MeshStandardMaterial({ color: 0x6f818b, roughness: 0.7 })
+
+  // 圆形格栅边框 - 浅灰色
+  const grillRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.28, 0.3, 64),
+    new THREE.MeshStandardMaterial({ color: 0xc5cad0, roughness: 0.5, metalness: 0.2 }),
+  )
+  grillRing.name = 'exhaust-fan-grill-ring'
+  grillRing.position.set(centerX, centerY, -1.575)
+
+  // 扇叶材质 - 深灰色
+  const bladeMaterial = new THREE.MeshStandardMaterial({
+    color: 0x5a6570,
+    roughness: 0.6,
+    metalness: 0.2,
+  })
+
+  // 扇叶形状 - 更接近真实排风扇的弧形扇叶
   const bladeShape = new THREE.Shape()
   bladeShape.moveTo(0, 0)
-  bladeShape.lineTo(0.23, 0.06)
-  bladeShape.lineTo(0.08, 0.2)
+  bladeShape.lineTo(0.26, 0.04)
+  bladeShape.quadraticCurveTo(0.22, 0.12, 0.06, 0.22)
   bladeShape.lineTo(0, 0)
   const bladeGeometry = new THREE.ShapeGeometry(bladeShape)
 
   const blades = new THREE.Group()
   blades.name = 'exhaust-fan-blades'
   blades.position.set(centerX, centerY, centerZ)
+  // 创建4个扇叶
   ;[0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2].forEach((rotation) => {
     const blade = new THREE.Mesh(bladeGeometry, bladeMaterial)
     blade.name = 'exhaust-fan-blade'
@@ -856,20 +995,147 @@ function createExhaustFan() {
     blades.add(blade)
   })
 
+  // 中心电机轴 - 圆柱体更真实
   const hub = new THREE.Mesh(
-    new THREE.SphereGeometry(0.07, 16, 12),
-    new THREE.MeshStandardMaterial({ color: 0x647681, roughness: 0.7 }),
+    new THREE.CylinderGeometry(0.06, 0.06, 0.03, 24),
+    new THREE.MeshStandardMaterial({ color: 0x4a545e, roughness: 0.5, metalness: 0.4 }),
   )
   hub.name = 'exhaust-fan-hub'
-  hub.position.set(centerX, centerY, -1.49)
+  hub.rotation.x = Math.PI / 2
+  hub.position.set(centerX, centerY, -1.505)
 
-  fan.add(panel, blades, hub)
+  fan.add(panel, grillRing, blades, hub)
   fan.traverse((object) => {
     object.userData.kind = 'device'
     object.userData.deviceInfo = deviceInfos['exhaust-fan']
   })
 
   return fan
+}
+
+// 标气瓶组(三个气瓶)
+function createGasCylinders() {
+  const group = new THREE.Group()
+  group.name = 'gas-cylinders'
+  group.userData.kind = 'device'
+  group.userData.deviceInfo = deviceInfos['gas-cylinders']
+
+  const baseX = -1.0
+  const baseY = 0.0  // 完全贴地
+  const baseZ = -1.18
+  const spacing = 0.22
+  const cylinderHeight = 0.58
+
+  // 底部横梁 - 完全贴地
+  const beamHeight = 0.04
+  const bottomBeam = createBox(
+    'cylinder-frame-bottom',
+    [0.8, beamHeight, 0.26],
+    [baseX, baseY + beamHeight / 2, baseZ],
+    0xf0f4f7,
+  )
+  group.add(bottomBeam)
+
+  // 支架立柱 - 从横梁顶部开始
+  const pillarHeight = cylinderHeight * 0.55
+  const pillarY = baseY + beamHeight + pillarHeight / 2
+  const pillarWidth = 0.05
+  const pillarPositions = [
+    [baseX - 0.38, pillarY, baseZ - 0.11],
+    [baseX + 0.38, pillarY, baseZ - 0.11],
+    [baseX - 0.38, pillarY, baseZ + 0.11],
+    [baseX + 0.38, pillarY, baseZ + 0.11],
+  ]
+  pillarPositions.forEach((pos, i) => {
+    const pillar = createBox(
+      `cylinder-frame-pillar-${i}`,
+      [pillarWidth, pillarHeight, pillarWidth],
+      pos as [number, number, number],
+      0xf0f4f7,
+    )
+    group.add(pillar)
+  })
+
+  // 三个气瓶的配置
+  const cylinderConfigs = [
+    { name: 'SO₂', x: baseX - spacing },
+    { name: 'NO', x: baseX },
+    { name: 'CO', x: baseX + spacing },
+  ]
+
+  // 气瓶从横梁顶部开始
+  const cylinderStartY = baseY + beamHeight
+  cylinderConfigs.forEach((config) => {
+    const cylinder = createSingleGasCylinder(config.name, config.x, cylinderStartY, baseZ)
+    group.add(cylinder)
+  })
+
+  group.traverse((object) => {
+    object.userData.kind = 'device'
+    object.userData.deviceInfo = deviceInfos['gas-cylinders']
+  })
+
+  return group
+}
+
+// 单个标气瓶
+function createSingleGasCylinder(gasName: string, x: number, y: number, z: number) {
+  const cylinder = new THREE.Group()
+  cylinder.name = `gas-cylinder-${gasName}`
+
+  const cylinderHeight = 0.58
+  const cylinderRadius = 0.065
+
+  // 气瓶主体 - 浅灰色，降低金属度避免过暗
+  const bodyGeometry = new THREE.CylinderGeometry(cylinderRadius, cylinderRadius, cylinderHeight, 32)
+  const bodyMaterial = new THREE.MeshStandardMaterial({
+    color: 0xd0d5da,  // 更亮的浅灰色
+    roughness: 0.4,   // 中等粗糙度
+    metalness: 0.5,   // 降低金属度，避免在暗处显示太黑
+  })
+  const body = new THREE.Mesh(bodyGeometry, bodyMaterial)
+  body.position.set(x, y + cylinderHeight / 2, z)
+  cylinder.add(body)
+
+  // 顶部圆饼状倾斜屏幕 - 绿色，倾斜70度
+  const screenRadius = cylinderRadius + 0.01
+  const screenGeometry = new THREE.CylinderGeometry(screenRadius, screenRadius, 0.015, 32)
+  const screenMaterial = new THREE.MeshStandardMaterial({
+    color: 0x4caf50,
+    roughness: 0.2,
+    emissive: 0x2d7a30,
+    emissiveIntensity: 0.3,
+  })
+  const screen = new THREE.Mesh(screenGeometry, screenMaterial)
+  const screenY = y + cylinderHeight + 0.04
+  screen.position.set(x, screenY, z)
+  screen.rotation.x = Math.PI * 0.39  // 倾斜70度
+  cylinder.add(screen)
+
+  // 顶部阀门/接口
+  const valveGeometry = new THREE.CylinderGeometry(0.012, 0.012, 0.05, 16)
+  const valveMaterial = new THREE.MeshStandardMaterial({
+    color: 0x6a7075,
+    roughness: 0.25,
+    metalness: 0.9,
+  })
+  const valve = new THREE.Mesh(valveGeometry, valveMaterial)
+  valve.position.set(x, y + cylinderHeight + 0.06, z)
+  cylinder.add(valve)
+
+  // 气瓶中部白色标签 - 正面平面标签，更大
+  const labelWidth = 0.11
+  const labelHeight = 0.14
+  const labelGeometry = new THREE.PlaneGeometry(labelWidth, labelHeight)
+  const labelMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.7,
+  })
+  const label = new THREE.Mesh(labelGeometry, labelMaterial)
+  label.position.set(x, y + cylinderHeight * 0.35, z + cylinderRadius + 0.001)  // 贴在正面
+  cylinder.add(label)
+
+  return cylinder
 }
 
 // 质控单元
@@ -894,13 +1160,13 @@ function createQualityControlUnit(x: number) {
     frontZ,
     detailZ,
   )
-  const upperDoor = createFlatPanel(
+  const upperDoor = createPanelWithBorder(
     'quality-control-unit-upper-door',
     [0.64, 0.34],
     [x, 0.62, frontZ],
     0xe8ebef,
   )
-  const lowerDoor = createFlatPanel(
+  const lowerDoor = createPanelWithBorder(
     'quality-control-unit-lower-door',
     [0.64, 0.34],
     [x, 0.26, frontZ],
@@ -1051,19 +1317,19 @@ async function createParticleAnalyzer(x: number) {
   const middleCenterY = centers[1] ?? layout.screenAreaBottom
   const lowerCenterY = centers[2] ?? layout.screenAreaBottom
 
-  const upperBox = createFlatPanel(
+  const upperBox = createPanelWithBorder(
     'particle-analyzer-upper-box',
     [chassisPanelWidth, sectionHeight],
     [x, upperCenterY, frontZ],
     0xe8ebef,
   )
-  const middleDoor = createFlatPanel(
+  const middleDoor = createPanelWithBorder(
     'particle-analyzer-middle-door',
     [chassisPanelWidth, sectionHeight],
     [x, middleCenterY, frontZ],
     0xe8ebef,
   )
-  const lowerDoor = createFlatPanel(
+  const lowerDoor = createPanelWithBorder(
     'particle-analyzer-lower-door',
     [chassisPanelWidth, sectionHeight],
     [x, lowerCenterY, frontZ],
@@ -1297,13 +1563,13 @@ async function createOtherAnalyzer(x: number) {
   const lowerCenterY = centers[1] ?? layout.screenAreaBottom
   const handleHeight = Math.min(0.12, sectionHeight * 0.38)
 
-  const upperDoor = createFlatPanel(
+  const upperDoor = createPanelWithBorder(
     'other-analyzer-upper-door',
     [chassisPanelWidth, sectionHeight],
     [x, upperCenterY, frontZ],
     0xe8ebef,
   )
-  const lowerDoor = createFlatPanel(
+  const lowerDoor = createPanelWithBorder(
     'other-analyzer-lower-door',
     [chassisPanelWidth, sectionHeight],
     [x, lowerCenterY, frontZ],
@@ -1356,14 +1622,15 @@ async function buildInsideScene() {
   floor.receiveShadow = true
   scene.add(floor)
 
-  const backWall = createBox('back-wall', [7.4, 2.8, 0.12], [0, 1.4, -1.7], 0xe9edf0)
-  const leftWall = createBox('left-wall', [0.12, 2.8, 3.4], [-3.7, 1.4, 0], 0xdfe6ea)
-  const rightWall = createBox('right-wall', [0.12, 2.8, 3.4], [3.7, 1.4, 0], 0xdfe6ea)
+  const backWall = createBox('back-wall', [7.4, 2.8, 0.12], [0, 1.4, -1.7], 0x94bae1)
+  const leftWall = createBox('left-wall', [0.12, 2.8, 3.4], [-3.7, 1.4, 0], 0x94bae1)
+  const rightWall = createBox('right-wall', [0.12, 2.8, 3.4], [3.7, 1.4, 0], 0x94bae1)
   scene.add(backWall, leftWall, rightWall)
 
   const leftAirConditioner = createAirConditioner('air-conditioner-1', -1.6)
   const rightAirConditioner = createAirConditioner('air-conditioner-2', 1.6)
   const exhaustFan = createExhaustFan()
+  const gasCylinders = createGasCylinders()
   const qualityControlUnit = createQualityControlUnit(0.35)
   const particleAnalyzer = await createParticleAnalyzer(1.2)
   const gasAnalyzer = await createGasAnalyzer(2.05)
@@ -1374,6 +1641,7 @@ async function buildInsideScene() {
     leftAirConditioner,
     rightAirConditioner,
     exhaustFan,
+    gasCylinders,
     qualityControlUnit,
     particleAnalyzer,
     gasAnalyzer,
@@ -1385,6 +1653,7 @@ async function buildInsideScene() {
     leftAirConditioner,
     rightAirConditioner,
     exhaustFan,
+    gasCylinders,
     qualityControlUnit,
     particleAnalyzer,
     gasAnalyzer,
