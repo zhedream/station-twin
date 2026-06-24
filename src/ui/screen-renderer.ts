@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import type { GasAnalyzerScreenData } from '../types/device'
 
 // DOM 纹理挂载点
 let domTextureMount: HTMLElement | null = null

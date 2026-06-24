@@ -1,0 +1,64 @@
+import * as THREE from 'three'
+import { createBox } from '../materials'
+import {
+  createAirConditioner,
+  createExhaustFan,
+  createGasCylinders,
+  createDeviceScreen,
+  createQualityControlUnit,
+  createParticleAnalyzer,
+  createGasAnalyzer,
+  createOtherAnalyzer,
+} from '../devices'
+import type { DeviceInfoMap } from '../types/device'
+
+/**
+ * 内部场景对象
+ */
+export interface InsideSceneObjects {
+  walls: THREE.Object3D[]
+  floor: THREE.Mesh
+  devices: THREE.Object3D[]
+  backgroundColor: THREE.Color
+}
+
+/**
+ * 创建内部场景的所有对象
+ * @param deviceInfos - 设备信息映射
+ * @returns 内部场景对象集合
+ */
+export async function createInsideSceneObjects(
+  deviceInfos: DeviceInfoMap,
+): Promise<InsideSceneObjects> {
+  const backgroundColor = new THREE.Color(0xeef4f8)
+
+  // 地板
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.4, 3.4),
+    new THREE.MeshStandardMaterial({ color: 0xc9d0d2, roughness: 0.85 }),
+  )
+  floor.rotation.x = -Math.PI / 2
+  floor.receiveShadow = true
+
+  // 墙壁
+  const backWall = createBox('back-wall', [7.4, 2.8, 0.12], [0, 1.4, -1.7], 0x94bae1)
+  const leftWall = createBox('left-wall', [0.12, 2.8, 3.4], [-3.7, 1.4, 0], 0x94bae1)
+  const rightWall = createBox('right-wall', [0.12, 2.8, 3.4], [3.7, 1.4, 0], 0x94bae1)
+  const walls = [backWall, leftWall, rightWall]
+
+  // 设备(按创建顺序)
+  const devices = [
+    createAirConditioner('air-conditioner-1', -1.6, deviceInfos),
+    createAirConditioner('air-conditioner-2', 1.6, deviceInfos),
+    createExhaustFan(deviceInfos),
+    createGasCylinders(deviceInfos),
+    createQualityControlUnit(0.35, deviceInfos),
+    await createParticleAnalyzer(1.2, deviceInfos),
+    await createGasAnalyzer(2.05, deviceInfos),
+    await createOtherAnalyzer(2.9, deviceInfos),
+    createDeviceScreen('gas-leak-screen', -1.6, deviceInfos),
+    createDeviceScreen('temperature-humidity-screen', 1.6, deviceInfos),
+  ]
+
+  return { walls, floor, devices, backgroundColor }
+}
