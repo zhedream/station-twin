@@ -1,0 +1,42 @@
+// 设备信息类型
+export interface DeviceInfo {
+  name: string
+  status: string
+  temperature: string
+}
+
+// 设备ID类型
+export type DeviceId =
+  | 'air-conditioner-1'
+  | 'air-conditioner-2'
+  | 'gas-leak-screen'
+  | 'temperature-humidity-screen'
+  | 'exhaust-fan'
+  | 'gas-analyzer'
+  | 'other-analyzer'
+  | 'particle-analyzer'
+  | 'quality-control-unit'
+  | 'gas-cylinders'
+
+// 气体分析仪屏幕布局类型
+export type GasAnalyzerScreenLayout = 'single' | 'nox'
+
+// 气体分析仪屏幕行数据
+export interface GasAnalyzerScreenRow {
+  name: string
+  value: string
+  unit: string
+}
+
+// 气体分析仪屏幕数据
+export interface GasAnalyzerScreenData {
+  status: string
+  layout: GasAnalyzerScreenLayout
+  name?: string
+  value?: string
+  unit?: string
+  rows?: GasAnalyzerScreenRow[]
+}
+
+// 设备信息映射
+export type DeviceInfoMap = Record<DeviceId, DeviceInfo>
