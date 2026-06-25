@@ -21,7 +21,7 @@ import { createOutsideSceneObjects } from './scene/outside-scene'
 import { createInsideSceneObjects } from './scene/inside-scene'
 
 // 导入控制相关
-import { constrainTargetToRoom, animateCameraTo } from './controls'
+import { constrainTargetToRoom, animateCameraTo, rotateCamera, calculateDeviceFocus } from './controls'
 import type { RoomBounds } from './controls'
 
 // 从导入的默认视图创建可变副本
@@ -246,19 +246,19 @@ function onKeyDown(event: KeyboardEvent) {
       moved = true
       break
     case 'arrowleft': // 方向键左：水平旋转（逆时针）
-      rotateCamera(-rotateSpeed, 0)
+      rotateCameraView(-rotateSpeed, 0)
       rotated = true
       break
     case 'arrowright': // 方向键右：水平旋转（顺时针）
-      rotateCamera(rotateSpeed, 0)
+      rotateCameraView(rotateSpeed, 0)
       rotated = true
       break
     case 'arrowup': // 方向键上：垂直旋转（向上看）
-      rotateCamera(0, -rotateSpeed)
+      rotateCameraView(0, -rotateSpeed)
       rotated = true
       break
     case 'arrowdown': // 方向键下：垂直旋转（向下看）
-      rotateCamera(0, rotateSpeed)
+      rotateCameraView(0, rotateSpeed)
       rotated = true
       break
   }
@@ -277,32 +277,10 @@ function onKeyDown(event: KeyboardEvent) {
 }
 
 /**
- * 环绕旋转相机（类似鼠标左键拖拽）
- * @param azimuthDelta - 水平旋转角度（弧度，正值向右）
- * @param polarDelta - 垂直旋转角度（弧度，正值向下）
+ * 环绕旋转相机（包装函数）
  */
-function rotateCamera(azimuthDelta: number, polarDelta: number) {
-  // 获取相机到 target 的向量
-  const offset = new THREE.Vector3()
-  offset.copy(camera.position).sub(controls.target)
-
-  // 计算当前的球坐标
-  const spherical = new THREE.Spherical()
-  spherical.setFromVector3(offset)
-
-  // 应用旋转增量
-  spherical.theta -= azimuthDelta // 水平角度（azimuth）
-  spherical.phi -= polarDelta // 垂直角度（polar）
-
-  // 限制垂直角度（与 OrbitControls 的 maxPolarAngle 一致）
-  spherical.phi = Math.max(0.01, Math.min(controls.maxPolarAngle, spherical.phi))
-
-  // 转换回笛卡尔坐标
-  offset.setFromSpherical(spherical)
-
-  // 更新相机位置
-  camera.position.copy(controls.target).add(offset)
-  controls.update()
+function rotateCameraView(azimuthDelta: number, polarDelta: number) {
+  rotateCamera(camera, controls, azimuthDelta, polarDelta)
 }
 
 /**
@@ -332,39 +310,14 @@ function focusOnDevice(deviceId: string, keepDistance: boolean = false) {
     return
   }
 
-  // 获取设备的世界坐标包围盒
-  const box = new THREE.Box3().setFromObject(deviceObject)
-  const center = new THREE.Vector3()
-  box.getCenter(center)
-
-  // 获取设备尺寸
-  const size = new THREE.Vector3()
-  box.getSize(size)
-
-  // 新的 target：设备中心
-  const newTarget = center.clone()
+  // 计算定位位置
+  const result = calculateDeviceFocus(deviceObject, camera, controls, { keepDistance })
 
   // 应用空间约束
-  const constrainedTarget = constrainTarget(newTarget)
-
-  let newCameraPosition: THREE.Vector3
-
-  if (keepDistance) {
-    // 保持当前距离，只调整方向
-    const currentDistance = camera.position.distanceTo(controls.target)
-    // 计算从新 target 到相机的方向（设备前方）
-    const cameraOffset = new THREE.Vector3(0, size.y * 0.3, currentDistance)
-    newCameraPosition = constrainedTarget.clone().add(cameraOffset)
-  } else {
-    // 自适应距离（列表点击）
-    const maxDim = Math.max(size.x, size.y, size.z)
-    const distance = Math.max(1.5, maxDim * 2) // 至少 1.5m，或设备最大尺寸的 2 倍
-    const cameraOffset = new THREE.Vector3(0, size.y * 0.3, distance)
-    newCameraPosition = constrainedTarget.clone().add(cameraOffset)
-  }
+  const constrainedTarget = constrainTarget(result.targetPosition)
 
   // 使用动画移动相机
-  animateCamera(newCameraPosition, constrainedTarget)
+  animateCamera(result.cameraPosition, constrainedTarget)
 
   // 同时选中该设备
   selectedDevice.value = deviceInfos[deviceId as keyof typeof deviceInfos] ?? null
