@@ -21,7 +21,13 @@ import { createOutsideSceneObjects } from './scene/outside-scene'
 import { createInsideSceneObjects } from './scene/inside-scene'
 
 // 导入控制相关
-import { constrainTargetToRoom, animateCameraTo, rotateCamera, calculateDeviceFocus } from './controls'
+import {
+  constrainTargetToRoom,
+  animateCameraTo,
+  rotateCamera,
+  calculateDeviceFocus,
+  createKeyboardHandler,
+} from './controls'
 import type { RoomBounds } from './controls'
 
 // 从导入的默认视图创建可变副本
@@ -54,6 +60,7 @@ let clickableObjects: THREE.Object3D[] = []
 const deviceObjects: Map<string, THREE.Object3D> = new Map() // 设备 ID 到 3D 对象的映射
 let domTextureMount: HTMLDivElement | null = null
 let pointerDownPosition: THREE.Vector2 | null = null
+let handleKeyDown: ((event: KeyboardEvent) => void) | null = null // 键盘事件处理器
 const clickMoveThreshold = 6
 
 // 双击检测
@@ -207,73 +214,6 @@ function enterOutside() {
 
 function onPointerDown(event: PointerEvent) {
   pointerDownPosition = new THREE.Vector2(event.clientX, event.clientY)
-}
-
-function onKeyDown(event: KeyboardEvent) {
-  // 如果在输入框中，不处理键盘事件
-  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
-    return
-  }
-
-  const step = keyboardPanStep
-  const rotateSpeed = 0.05 // 旋转速度（弧度）
-  let moved = false
-  let rotated = false
-
-  switch (event.key.toLowerCase()) {
-    case 'w': // 向前（-z 方向）
-      controls.target.z -= step
-      moved = true
-      break
-    case 's': // 向后（+z 方向）
-      controls.target.z += step
-      moved = true
-      break
-    case 'a': // 向左（-x 方向）
-      controls.target.x -= step
-      moved = true
-      break
-    case 'd': // 向右（+x 方向）
-      controls.target.x += step
-      moved = true
-      break
-    case 'q': // 向下（-y 方向）
-      controls.target.y -= step
-      moved = true
-      break
-    case 'e': // 向上（+y 方向）
-      controls.target.y += step
-      moved = true
-      break
-    case 'arrowleft': // 方向键左：水平旋转（逆时针）
-      rotateCameraView(-rotateSpeed, 0)
-      rotated = true
-      break
-    case 'arrowright': // 方向键右：水平旋转（顺时针）
-      rotateCameraView(rotateSpeed, 0)
-      rotated = true
-      break
-    case 'arrowup': // 方向键上：垂直旋转（向上看）
-      rotateCameraView(0, -rotateSpeed)
-      rotated = true
-      break
-    case 'arrowdown': // 方向键下：垂直旋转（向下看）
-      rotateCameraView(0, rotateSpeed)
-      rotated = true
-      break
-  }
-
-  if (moved) {
-    event.preventDefault()
-    // 应用空间约束
-    const constrainedTarget = constrainTarget(controls.target)
-    controls.target.copy(constrainedTarget)
-    controls.update()
-  }
-
-  if (rotated) {
-    event.preventDefault()
-  }
 }
 
 /**
@@ -466,8 +406,14 @@ function initScene() {
   initScreenRenderer(domTextureMount, renderer)
   initGasAnalyzerScreenRenderer(domTextureMount, renderer)
 
+  // 创建键盘事件处理器
+  handleKeyDown = createKeyboardHandler(controls, rotateCameraView, constrainTarget, {
+    panStep: keyboardPanStep,
+    rotateSpeed: 0.05,
+  })
+
   // 添加事件监听器
-  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('keydown', handleKeyDown)
   viewport.value.addEventListener('pointerdown', onPointerDown)
   viewport.value.addEventListener('click', onSceneClick)
   resizeObserver = new ResizeObserver(resizeRenderer)
@@ -487,7 +433,9 @@ onMounted(initScene)
 onBeforeUnmount(() => {
   cancelAnimationFrame(animationId)
   resizeObserver?.disconnect()
-  window.removeEventListener('keydown', onKeyDown)
+  if (handleKeyDown) {
+    window.removeEventListener('keydown', handleKeyDown)
+  }
   viewport.value?.removeEventListener('pointerdown', onPointerDown)
   viewport.value?.removeEventListener('click', onSceneClick)
   controls?.dispose()

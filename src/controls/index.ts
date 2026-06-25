@@ -7,3 +7,6 @@ export { rotateCamera } from './camera-rotation'
 
 export { calculateDeviceFocus } from './device-focus'
 export type { DeviceFocusOptions, DeviceFocusResult } from './device-focus'
+
+export { createKeyboardHandler } from './keyboard-controls'
+export type { KeyboardControlOptions } from './keyboard-controls'
