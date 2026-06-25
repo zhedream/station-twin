@@ -15,7 +15,7 @@ AGENTS 是 AI Agent 的文档，用于指导 AI Agent 如何使用和开发。
 **项目名称**: station-twin (环境监测站数字孪生)  
 **技术栈**: Vue 3 + TypeScript + Three.js + Vite  
 **架构模式**: 模块化、组件化、工厂模式  
-**代码行数**: ~2600 行 (主文件 578 行 + 21 个模块 ~2027 行)
+**代码行数**: ~3200 行 (主文件 877 行 + 27 个模块 ~2323 行)
 
 ## 🏗️ 项目结构
 
@@ -24,7 +24,7 @@ AGENTS 是 AI Agent 的文档，用于指导 AI Agent 如何使用和开发。
 ```
 station-twin/
 ├── src/
-│   ├── App.vue                      # 主入口 (578 行)
+│   ├── App.vue                      # 主入口 (877 行)
 │   ├── main.ts                      # Vue 应用启动
 │   │
 │   ├── types/                       # 类型定义 (43 行)
@@ -32,6 +32,14 @@ station-twin/
 │   │
 │   ├── materials/                   # 材质系统 (40 行)
 │   │   └── index.ts                # 基础几何体工厂
+│   │
+│   ├── controls/                    # 相机控制 (342 行) ✨
+│   │   ├── index.ts                # 统一导出
+│   │   ├── space-constraints.ts    # 空间边界约束
+│   │   ├── camera-animation.ts     # 相机平滑动画
+│   │   ├── camera-rotation.ts      # 相机环绕旋转
+│   │   ├── device-focus.ts         # 设备定位计算
+│   │   └── keyboard-controls.ts    # 键盘事件处理
 │   │
 │   ├── ui/                          # UI 组件 (665 行)
 │   │   ├── panel-factory.ts        # 面板工厂函数
@@ -41,7 +49,7 @@ station-twin/
 │   │
 │   ├── scene/                       # 场景管理 (187 行)
 │   │   ├── lights.ts               # 光照配置
-│   │   ├── camera.ts               # 相机控制
+│   │   ├── camera.ts               # 相机视图管理
 │   │   ├── inside-scene.ts         # 内部场景构建
 │   │   └── outside-scene.ts        # 外部场景构建
 │   │
@@ -86,14 +94,14 @@ station-twin/
 │  - 用户交互处理                          │
 └─────────────────────────────────────────┘
                     │
-        ┌───────────┼───────────┐
-        ▼           ▼           ▼
-┌──────────┐  ┌──────────┐  ┌──────────┐
-│  scene/  │  │   ui/    │  │ devices/ │
-│ 场景管理  │  │ UI 组件  │  │ 设备模型  │
-└──────────┘  └──────────┘  └──────────┘
-        │           │           │
-        └───────────┼───────────┘
+        ┌───────────┼───────────┬──────────┐
+        ▼           ▼           ▼          ▼
+┌──────────┐  ┌──────────┐  ┌──────────┐ ┌──────────┐
+│  scene/  │  │   ui/    │  │ devices/ │ │ controls/│ ✨
+│ 场景管理  │  │ UI 组件  │  │ 设备模型  │ │ 相机控制  │
+└──────────┘  └──────────┘  └──────────┘ └──────────┘
+        │           │           │          │
+        └───────────┼───────────┴──────────┘
                     ▼
         ┌───────────────────────┐
         │   materials/  utils/   │
@@ -109,17 +117,19 @@ station-twin/
 
 ### 模块职责
 
-#### 1. **App.vue** (主入口, 578 行)
+#### 1. **App.vue** (主入口, 877 行)
 
 **职责**: Vue 组件管理、Three.js 初始化、场景协调、事件处理
 
 **核心功能**:
 
 - Three.js 场景、相机、渲染器初始化
+- OrbitControls 配置（水平平移、视角限制）
 - 场景切换 (inside ↔ outside)
-- 设备点击交互
-- 动画循环
-- 设备信息配置
+- 设备点击交互和双击定位
+- 动画循环和空间约束
+- 设备信息配置和列表展示
+- 事件监听器管理
 
 **关键变量**:
 
@@ -129,10 +139,46 @@ camera: THREE.PerspectiveCamera // 相机
 renderer: THREE.WebGLRenderer   // 渲染器
 controls: OrbitControls         // 轨道控制器
 clickableObjects: THREE.Object3D[] // 可点击对象列表
+deviceObjects: Map<string, THREE.Object3D> // 设备对象映射
 deviceInfos: DeviceInfoMap      // 设备信息配置
+handleKeyDown: (event: KeyboardEvent) => void // 键盘处理器
 ```
 
-#### 2. **types/** (类型定义, 43 行)
+#### 2. **controls/** (相机控制, 342 行) ✨
+
+**职责**: 所有相机和交互控制逻辑
+
+**模块列表**:
+
+- `space-constraints.ts` (49 行) - 空间边界约束
+  - `constrainTargetToRoom()` - 限制 target 在房间范围内
+  - 配置房间边界和墙体厚度
+
+- `camera-animation.ts` (62 行) - 相机平滑动画
+  - `animateCameraTo()` - 缓动动画移动相机
+  - easeInOutCubic 缓动函数
+  - 支持 onUpdate/onComplete 回调
+
+- `camera-rotation.ts` (38 行) - 相机环绕旋转
+  - `rotateCamera()` - 球坐标系旋转相机
+  - 自动限制垂直角度
+
+- `device-focus.ts` (87 行) - 设备定位计算
+  - `calculateDeviceFocus()` - 计算定位相机位置
+  - 支持保持距离/自适应距离模式
+  - 返回相机位置、目标点、设备信息
+
+- `keyboard-controls.ts` (94 行) - 键盘事件处理
+  - `createKeyboardHandler()` - 工厂函数创建处理器
+  - WASD 平移、QE 上下、方向键旋转
+  - 过滤输入框事件
+
+**设计模式**:
+- 纯函数 + 工厂函数模式
+- 参数化配置，易于测试
+- 闭包捕获依赖，返回事件处理器
+
+#### 3. **types/** (类型定义, 43 行)
 
 **职责**: 集中管理项目类型定义
 
@@ -192,12 +238,12 @@ createGasAnalyzerScreenPanel(...): Promise<THREE.Group>
 
 #### 5. **scene/** (场景管理, 187 行)
 
-**职责**: 场景对象创建和相机控制
+**职责**: 场景对象创建和相机视图管理
 
 **模块**:
 
 - `lights.ts`: 光照配置 (环境光 + 方向光)
-- `camera.ts`: 相机视图管理和切换
+- `camera.ts`: 相机视图预设和切换
 - `inside-scene.ts`: 内部场景对象创建
 - `outside-scene.ts`: 外部场景对象创建
 
@@ -253,6 +299,30 @@ export function createDevice(x: number, deviceInfos: DeviceInfoMap): THREE.Group
 // 异步设备 (包含屏幕渲染)
 export async function createDevice(x: number, deviceInfos: DeviceInfoMap): Promise<THREE.Group>
 ```
+
+## 🎮 交互功能
+
+### 相机控制
+
+**键盘控制**:
+- `WASD` - 平移 target（前后左右）
+- `QE` - 上下移动 target
+- `方向键` - 环绕旋转相机
+
+**鼠标控制**:
+- `左键拖拽` - 环绕旋转（主操作）
+- `右键拖拽` / `Ctrl+左键` - 水平平移 target（贴地移动）
+- `滚轮` - 缩放（调整相机距离）
+
+**设备交互**:
+- `单击设备` - 显示设备信息面板
+- `双击设备` - 定位到设备（保持当前距离）
+- `点击列表项` - 定位到设备（自适应距离）
+
+**空间约束**:
+- target 自动约束在房间边界内
+- 不能进入墙体、不能低于地面
+- 可以在设备内部观察
 
 ## 🔧 开发指南
 
@@ -336,6 +406,60 @@ const deviceInfos: DeviceInfoMap = {
   },
 }
 ```
+
+### 添加新控制功能
+
+#### 修改现有控制模块
+
+```typescript
+// src/controls/keyboard-controls.ts
+// 添加新的键盘映射
+switch (event.key.toLowerCase()) {
+  // ... 现有按键
+  case 'r': // 重置视角
+    // 添加新功能
+    break
+}
+```
+
+#### 创建新控制模块
+
+```typescript
+// src/controls/new-control.ts
+import * as THREE from 'three'
+import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+
+export function newControlFunction(
+  camera: THREE.PerspectiveCamera,
+  controls: OrbitControls,
+  // ... 其他参数
+): void {
+  // 实现新的控制逻辑
+}
+```
+
+#### 导出新模块
+
+```typescript
+// src/controls/index.ts
+export { newControlFunction } from './new-control'
+```
+
+#### 在 App.vue 中使用
+
+```typescript
+// App.vue
+import { newControlFunction } from './controls'
+
+// 在适当位置调用
+newControlFunction(camera, controls, ...)
+```
+
+**设计原则**:
+- ✅ 纯函数优先（无副作用）
+- ✅ 参数化配置（避免硬编码）
+- ✅ 使用工厂函数模式（需要闭包时）
+- ✅ 添加 TypeScript 类型和 JSDoc 注释
 
 ### 添加新 UI 组件
 
@@ -517,5 +641,40 @@ export function createDevice(x: number, deviceInfos: DeviceInfoMap): THREE.Group
 
 ---
 
-**最后更新**: 2026/06/24  
+## 📝 重构历史
+
+### 2026/06 - controls 模块重构
+
+**背景**: App.vue 从功能实现后的 1021 行，通过三阶段重构优化到 877 行。
+
+**重构内容**:
+
+#### 第一阶段 (commit: 7ced6cd)
+- 提取 `space-constraints.ts` - 空间边界约束
+- 提取 `camera-animation.ts` - 相机平滑动画
+- App.vue: 1021 → 976 行 (-45 行)
+
+#### 第二阶段 (commit: 1ca182b)
+- 提取 `camera-rotation.ts` - 相机环绕旋转
+- 提取 `device-focus.ts` - 设备定位计算
+- App.vue: 976 → 929 行 (-47 行)
+
+#### 第三阶段 (commit: 9545a0d)
+- 提取 `keyboard-controls.ts` - 键盘事件处理
+- App.vue: 929 → 877 行 (-52 行)
+
+**总成果**:
+- App.vue 减少 144 行 (-14.1%)
+- 新增 controls 模块 342 行（6 个文件）
+- 代码组织更清晰，可测试性大幅提升
+
+**设计模式**:
+- 纯函数 + 工厂函数模式
+- 参数化配置
+- 闭包捕获依赖
+
+---
+
+**最后更新**: 2026/06/24
+
 **版本**: 1.0.0
