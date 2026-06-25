@@ -1,8 +1,12 @@
-# three 笔记
+# Three.js 笔记
 
-[Three.js 中展示 DOM UI 的方案](three-dom.md)
+> Three.js 相关技术文档索引
 
-[Three.js 材质与光照](three-material-lighting.md)
+## 文档
+
+- [场景图与 HTML/SVG 类比](scene-graph.md) — 场景树、对象查找、Group、glTF/GLB
+- [DOM 纹理](dom-ui.md) — DOM 转 CanvasTexture 贴到 Mesh
+- [材质与光照](material-lighting.md) — MeshStandardMaterial、光照配置
 
 ## 实践技巧
 

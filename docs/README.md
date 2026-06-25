@@ -45,9 +45,10 @@ AGENTS 是 AI Agent 的文档，用于指导 AI Agent 如何使用和开发。
 ### 🔧 技术文档
 
 - [技术推荐](推荐.md) - 技术选型和建议
-- [Three.js 基础](three.md) - Three.js 使用指南
-- [DOM 纹理](three-dom.md) - DOM 转纹理技术
-- [材质光照](three-material-lighting.md) - 材质和光照配置
+- [Three.js 笔记](three/README.md) - Three.js 技术文档索引
+  - [场景图与 HTML/SVG 类比](three/scene-graph.md) - 场景树、对象查找、Group、glTF/GLB
+  - [DOM 纹理](three/dom-ui.md) - DOM 转纹理技术
+  - [材质光照](three/material-lighting.md) - 材质和光照配置
 
 ### 📈 项目历史
 
@@ -67,9 +68,11 @@ docs/
 ├── 需求.md                        # 需求文档
 ├── 推荐.md                        # 技术推荐
 ├── architecture.md               # 架构文档
-├── three.md                      # Three.js 基础
-├── three-dom.md                  # DOM 纹理技术
-├── three-material-lighting.md    # 材质光照
+├── three/                        # Three.js 笔记
+│   ├── README.md                 # 笔记索引
+│   ├── scene-graph.md            # 场景图与 HTML/SVG 类比
+│   ├── dom-ui.md                 # DOM 纹理技术
+│   └── material-lighting.md      # 材质光照
 ├── refactor-progress.md          # 重构进度
 ├── refactor-history.md           # 重构历史
 └── api/                          # API 文档
@@ -87,7 +90,7 @@ docs/
 | architecture.md | 架构师、开发 | 系统架构、模块设计 |
 | AGENTS.md       | AI Agent     | 项目结构、开发指南 |
 | api/            | 开发人员     | 函数 API、类型定义 |
-| three-\*.md     | 开发人员     | Three.js 技术细节  |
+| three/          | 开发人员     | Three.js 技术细节  |
 
 ### 文档优先级
 
@@ -105,7 +108,7 @@ docs/
 
 **参考文档** (⭐):
 
-- three-\*.md
+- three/
 - refactor-progress.md
 
 ## 🔄 文档更新
@@ -115,6 +118,8 @@ docs/
 - **2026/06/24**: 完成重构,更新所有文档
 - **2026/06/24**: 创建 AGENTS.md 和 architecture.md
 - **2026/06/24**: 创建 API 文档
+- **2026/06/25**: Three.js 文档迁入 `docs/three/` 目录
+- **2026/06/25**: 新增场景图与 HTML/SVG 类比文档
 - **2026/06/23**: 更新 Three.js 技术文档
 
 ### 待办事项
@@ -174,5 +179,5 @@ docs/
 
 ---
 
-**最后更新**: 2026/06/24  
-**文档版本**: 1.0.0
+**最后更新**: 2026/06/25  
+**文档版本**: 1.0.1
