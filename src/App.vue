@@ -20,6 +20,10 @@ import type { ViewMode, CameraView } from './scene/camera'
 import { createOutsideSceneObjects } from './scene/outside-scene'
 import { createInsideSceneObjects } from './scene/inside-scene'
 
+// 导入控制相关
+import { constrainTargetToRoom, animateCameraTo } from './controls'
+import type { RoomBounds } from './controls'
+
 // 从导入的默认视图创建可变副本
 const cameraViews: Record<ViewMode, CameraView> = structuredClone(defaultCameraViews)
 
@@ -60,7 +64,7 @@ const doubleClickThreshold = 300 // 毫秒
 const keyboardPanStep = 0.1
 
 // 室内场景空间边界（与 inside-scene.ts 中的尺寸对应）
-const insideRoomBounds = {
+const insideRoomBounds: RoomBounds = {
   x: { min: -3.7, max: 3.7 }, // 左墙到右墙
   y: { min: 0, max: 2.8 }, // 地面到天花板
   z: { min: -1.7, max: 1.7 }, // 后墙到前方开口
@@ -135,34 +139,10 @@ const deviceInfos: Record<
 }
 
 /**
- * 约束 target 在室内空间范围内
- * @param target - 要约束的目标位置
- * @returns 约束后的目标位置
+ * 约束 target 在室内空间范围内（包装函数）
  */
-function constrainTargetToRoom(target: THREE.Vector3): THREE.Vector3 {
-  // 只在内部场景时应用约束
-  if (viewMode.value !== 'inside') {
-    return target
-  }
-
-  const constrained = target.clone()
-
-  // 约束在房间边界内，留出墙体厚度
-  constrained.x = Math.max(
-    insideRoomBounds.x.min + wallThickness,
-    Math.min(insideRoomBounds.x.max - wallThickness, constrained.x),
-  )
-
-  // 不能低于地面，不能高于天花板
-  constrained.y = Math.max(insideRoomBounds.y.min, Math.min(insideRoomBounds.y.max, constrained.y))
-
-  // 约束在前后墙之间，后墙留出墙体厚度
-  constrained.z = Math.max(
-    insideRoomBounds.z.min + wallThickness,
-    Math.min(insideRoomBounds.z.max, constrained.z),
-  )
-
-  return constrained
+function constrainTarget(target: THREE.Vector3): THREE.Vector3 {
+  return constrainTargetToRoom(target, insideRoomBounds, wallThickness, viewMode.value === 'inside')
 }
 
 // 场景管理函数
@@ -286,7 +266,7 @@ function onKeyDown(event: KeyboardEvent) {
   if (moved) {
     event.preventDefault()
     // 应用空间约束
-    const constrainedTarget = constrainTargetToRoom(controls.target)
+    const constrainedTarget = constrainTarget(controls.target)
     controls.target.copy(constrainedTarget)
     controls.update()
   }
@@ -326,43 +306,18 @@ function rotateCamera(azimuthDelta: number, polarDelta: number) {
 }
 
 /**
- * 相机动画到目标位置
- * @param targetPosition - 目标相机位置
- * @param targetLookAt - 目标观察点
- * @param duration - 动画时长（毫秒）
+ * 相机动画到目标位置（包装函数）
  */
-function animateCameraTo(
+function animateCamera(
   targetPosition: THREE.Vector3,
   targetLookAt: THREE.Vector3,
   duration: number = 800,
 ) {
-  const startPosition = camera.position.clone()
-  const startLookAt = controls.target.clone()
-  const startTime = performance.now()
-
-  function animate() {
-    const elapsed = performance.now() - startTime
-    const progress = Math.min(elapsed / duration, 1)
-
-    // 使用 easeInOutCubic 缓动函数
-    const eased = progress < 0.5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2
-
-    // 插值相机位置和 target
-    camera.position.lerpVectors(startPosition, targetPosition, eased)
-    controls.target.lerpVectors(startLookAt, targetLookAt, eased)
-
-    // 应用空间约束
-    const constrainedTarget = constrainTargetToRoom(controls.target)
+  animateCameraTo(camera, controls, targetPosition, targetLookAt, duration, () => {
+    // 每帧应用空间约束
+    const constrainedTarget = constrainTarget(controls.target)
     controls.target.copy(constrainedTarget)
-
-    controls.update()
-
-    if (progress < 1) {
-      requestAnimationFrame(animate)
-    }
-  }
-
-  animate()
+  })
 }
 
 /**
@@ -390,7 +345,7 @@ function focusOnDevice(deviceId: string, keepDistance: boolean = false) {
   const newTarget = center.clone()
 
   // 应用空间约束
-  const constrainedTarget = constrainTargetToRoom(newTarget)
+  const constrainedTarget = constrainTarget(newTarget)
 
   let newCameraPosition: THREE.Vector3
 
@@ -409,7 +364,7 @@ function focusOnDevice(deviceId: string, keepDistance: boolean = false) {
   }
 
   // 使用动画移动相机
-  animateCameraTo(newCameraPosition, constrainedTarget)
+  animateCamera(newCameraPosition, constrainedTarget)
 
   // 同时选中该设备
   selectedDevice.value = deviceInfos[deviceId as keyof typeof deviceInfos] ?? null
@@ -484,7 +439,7 @@ function animate() {
   controls.update()
 
   // 持续约束 target 在室内空间范围内（处理鼠标右键平移）
-  const constrainedTarget = constrainTargetToRoom(controls.target)
+  const constrainedTarget = constrainTarget(controls.target)
   if (!controls.target.equals(constrainedTarget)) {
     controls.target.copy(constrainedTarget)
   }
