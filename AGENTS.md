@@ -169,8 +169,8 @@ handleKeyDown: (event: KeyboardEvent) => void // 键盘处理器
   - 返回相机位置、目标点、设备信息
 
 - `keyboard-controls.ts` (94 行) - 键盘事件处理
-  - `createKeyboardHandler()` - 工厂函数创建处理器
-  - WASD 平移、QE 上下、方向键旋转
+  - `createKeyboardControls()` / `createKeyboardHandler()` - 键盘控制系统
+  - WASD 平移、RF/Space/Shift 上下、方向键旋转
   - 过滤输入框事件
 
 **设计模式**:
@@ -306,7 +306,8 @@ export async function createDevice(x: number, deviceInfos: DeviceInfoMap): Promi
 
 **键盘控制**:
 - `WASD` - 平移 target（前后左右）
-- `QE` - 上下移动 target
+- `R/F` - 上下移动 target（Rise/Fall，语义化）
+- `Space/Shift` - 上下移动 target（符合游戏习惯）
 - `方向键` - 环绕旋转相机
 
 **鼠标控制**:

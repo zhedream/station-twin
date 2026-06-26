@@ -90,12 +90,17 @@ export function createKeyboardControls(
         keyState.right = true
         handled = true
         break
-      case 'q':
+      case 'r': // R 键：上升
+      case ' ': // Space 键：上升
+        keyState.up = true
+        handled = true
+        break
+      case 'f': // F 键：下降
         keyState.down = true
         handled = true
         break
-      case 'e':
-        keyState.up = true
+      case 'shift': // Shift 键：下降
+        keyState.down = true
         handled = true
         break
       case 'arrowleft':
@@ -144,12 +149,17 @@ export function createKeyboardControls(
         keyState.right = false
         handled = true
         break
-      case 'q':
+      case 'r': // R 键：上升
+      case ' ': // Space 键：上升
+        keyState.up = false
+        handled = true
+        break
+      case 'f': // F 键：下降
         keyState.down = false
         handled = true
         break
-      case 'e':
-        keyState.up = false
+      case 'shift': // Shift 键：下降
+        keyState.down = false
         handled = true
         break
       case 'arrowleft':
@@ -184,10 +194,7 @@ export function createKeyboardControls(
     const deltaTime = (currentTime - lastTime) / 1000
     lastTime = currentTime
 
-    let moved = false
-    let rotated = false
-
-    // 处理平移（WASD/QE）
+    // 处理平移（WASD/RF/Space/Shift）
     if (
       keyState.forward ||
       keyState.backward ||
@@ -198,10 +205,6 @@ export function createKeyboardControls(
     ) {
       // 计算本帧移动距离
       const moveDistance = panSpeed * deltaTime
-
-      // 保存原始 target 和 camera 位置
-      const oldTarget = controls.target.clone()
-      const oldCameraPosition = camera.position.clone()
 
       // 计算移动向量（世界坐标系）
       const moveVector = new THREE.Vector3()
@@ -256,7 +259,6 @@ export function createKeyboardControls(
       camera.position.add(targetDelta)
 
       controls.update()
-      moved = true
     }
 
     // 处理旋转（方向键）
@@ -283,7 +285,6 @@ export function createKeyboardControls(
       }
 
       rotateFn(azimuthDelta, polarDelta)
-      rotated = true
     }
   }
 
@@ -332,12 +333,17 @@ export function createKeyboardHandler(
         controls.target.x += panStep
         moved = true
         break
-      case 'q': // 向下（-y 方向）
+      case 'r': // R 键：向上（+y 方向）
+      case ' ': // Space 键：向上（+y 方向）
+        controls.target.y += panStep
+        moved = true
+        break
+      case 'f': // F 键：向下（-y 方向）
         controls.target.y -= panStep
         moved = true
         break
-      case 'e': // 向上（+y 方向）
-        controls.target.y += panStep
+      case 'shift': // Shift 键：向下（-y 方向）
+        controls.target.y -= panStep
         moved = true
         break
       case 'arrowleft': // 方向键左：水平旋转（逆时针）
