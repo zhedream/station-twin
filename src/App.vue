@@ -26,7 +26,7 @@ import {
   animateCameraTo,
   rotateCamera,
   calculateDeviceFocus,
-  createKeyboardHandler,
+  createKeyboardControls,
 } from './controls'
 import type { RoomBounds } from './controls'
 
@@ -60,15 +60,20 @@ let clickableObjects: THREE.Object3D[] = []
 const deviceObjects: Map<string, THREE.Object3D> = new Map() // 设备 ID 到 3D 对象的映射
 let domTextureMount: HTMLDivElement | null = null
 let pointerDownPosition: THREE.Vector2 | null = null
-let handleKeyDown: ((event: KeyboardEvent) => void) | null = null // 键盘事件处理器
+let keyboardControls: {
+  onKeyDown: (event: KeyboardEvent) => void
+  onKeyUp: (event: KeyboardEvent) => void
+  update: (currentTime: number) => void
+} | null = null // 键盘控制系统
 const clickMoveThreshold = 6
 
 // 双击检测
 let lastClickTime = 0
 const doubleClickThreshold = 300 // 毫秒
 
-// 键盘控制 target 移动的步长
-const keyboardPanStep = 0.1
+// 键盘控制配置
+const keyboardPanSpeed = 2.0 // 米/秒
+const keyboardRotateSpeed = 1.5 // 弧度/秒
 
 // 室内场景空间边界（与 inside-scene.ts 中的尺寸对应）
 const insideRoomBounds: RoomBounds = {
@@ -329,6 +334,13 @@ function resizeRenderer() {
 }
 
 function animate() {
+  const currentTime = performance.now()
+
+  // 更新键盘控制
+  if (keyboardControls) {
+    keyboardControls.update(currentTime)
+  }
+
   controls.update()
 
   // 持续约束 target 在室内空间范围内（处理鼠标右键平移）
@@ -406,14 +418,15 @@ function initScene() {
   initScreenRenderer(domTextureMount, renderer)
   initGasAnalyzerScreenRenderer(domTextureMount, renderer)
 
-  // 创建键盘事件处理器
-  handleKeyDown = createKeyboardHandler(controls, rotateCameraView, constrainTarget, {
-    panStep: keyboardPanStep,
-    rotateSpeed: 0.05,
+  // 创建键盘控制系统
+  keyboardControls = createKeyboardControls(camera, controls, rotateCameraView, constrainTarget, {
+    panSpeed: keyboardPanSpeed,
+    rotateSpeed: keyboardRotateSpeed,
   })
 
   // 添加事件监听器
-  window.addEventListener('keydown', handleKeyDown)
+  window.addEventListener('keydown', keyboardControls.onKeyDown)
+  window.addEventListener('keyup', keyboardControls.onKeyUp)
   viewport.value.addEventListener('pointerdown', onPointerDown)
   viewport.value.addEventListener('click', onSceneClick)
   resizeObserver = new ResizeObserver(resizeRenderer)
@@ -433,8 +446,9 @@ onMounted(initScene)
 onBeforeUnmount(() => {
   cancelAnimationFrame(animationId)
   resizeObserver?.disconnect()
-  if (handleKeyDown) {
-    window.removeEventListener('keydown', handleKeyDown)
+  if (keyboardControls) {
+    window.removeEventListener('keydown', keyboardControls.onKeyDown)
+    window.removeEventListener('keyup', keyboardControls.onKeyUp)
   }
   viewport.value?.removeEventListener('pointerdown', onPointerDown)
   viewport.value?.removeEventListener('click', onSceneClick)
