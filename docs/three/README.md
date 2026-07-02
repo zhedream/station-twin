@@ -7,6 +7,7 @@
 - [场景图与 HTML/SVG 类比](scene-graph.md) — 场景树、对象查找、Group、glTF/GLB
 - [DOM 纹理](dom-ui.md) — DOM 转 CanvasTexture 贴到 Mesh
 - [材质与光照](material-lighting.md) — MeshStandardMaterial、光照配置
+- [设备铭牌与 PlaneGeometry](device-nameplate.md) — 单面渲染、背面剔除、双面方案选型、定位实践
 - [相机控制系统](camera-controls.md) — OrbitControls、键盘控制、平滑移动、坐标系
 
 ## 实践技巧
@@ -43,6 +44,6 @@ function createPanelWithBorder(name, size, position, color, borderColor = 0x8a91
 **适用场景**:
 - 设备抽屉门
 - 显示屏幕
-- 设备铭牌
+- 设备铭牌（原理与双面方案见 [设备铭牌与 PlaneGeometry](device-nameplate.md)）
 - 需要明确边界的平面元素
 

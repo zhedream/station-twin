@@ -49,6 +49,8 @@ AGENTS 是 AI Agent 的文档，用于指导 AI Agent 如何使用和开发。
   - [场景图与 HTML/SVG 类比](three/scene-graph.md) - 场景树、对象查找、Group、glTF/GLB
   - [DOM 纹理](three/dom-ui.md) - DOM 转纹理技术
   - [材质光照](three/material-lighting.md) - 材质和光照配置
+  - [设备铭牌与 PlaneGeometry](three/device-nameplate.md) - 铭牌实现、背面剔除、双面方案选型
+  - [相机控制系统](three/camera-controls.md) - OrbitControls、键盘控制、坐标系
 
 ### 📈 项目历史
 
@@ -72,7 +74,9 @@ docs/
 │   ├── README.md                 # 笔记索引
 │   ├── scene-graph.md            # 场景图与 HTML/SVG 类比
 │   ├── dom-ui.md                 # DOM 纹理技术
-│   └── material-lighting.md      # 材质光照
+│   ├── material-lighting.md      # 材质光照
+│   ├── device-nameplate.md       # 设备铭牌与 PlaneGeometry
+│   └── camera-controls.md        # 相机控制系统
 ├── refactor-progress.md          # 重构进度
 ├── refactor-history.md           # 重构历史
 └── api/                          # API 文档
@@ -121,6 +125,7 @@ docs/
 - **2026/06/25**: Three.js 文档迁入 `docs/three/` 目录
 - **2026/06/25**: 新增场景图与 HTML/SVG 类比文档
 - **2026/06/23**: 更新 Three.js 技术文档
+- **2026/07/02**: 新增设备铭牌与 PlaneGeometry 文档
 
 ### 待办事项
 
@@ -179,5 +184,5 @@ docs/
 
 ---
 
-**最后更新**: 2026/06/25  
-**文档版本**: 1.0.1
+**最后更新**: 2026/07/02  
+**文档版本**: 1.0.2

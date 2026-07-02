@@ -5,8 +5,8 @@ import { deviceNameplateLayout } from '../utils/layout'
 /**
  * 获取设备铭牌纹理参数
  */
-function getDeviceNameplateTextureMetrics() {
-  const [worldWidth, worldHeight] = deviceNameplateLayout.panelSize
+function getDeviceNameplateTextureMetrics(panelSize = deviceNameplateLayout.panelSize) {
+  const [worldWidth, worldHeight] = panelSize
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
   const PIXELS_PER_UNIT = 1024
   const logicalWidth = Math.round(worldWidth * PIXELS_PER_UNIT)
@@ -28,8 +28,9 @@ export function createDeviceNameplateLabel(
   name: string,
   text: string,
   position: [number, number, number],
+  panelSize: [number, number] = deviceNameplateLayout.panelSize,
 ) {
-  const metrics = getDeviceNameplateTextureMetrics()
+  const metrics = getDeviceNameplateTextureMetrics(panelSize)
   const canvas = document.createElement('canvas')
   canvas.width = metrics.canvasWidth
   canvas.height = metrics.canvasHeight
@@ -60,7 +61,7 @@ export function createDeviceNameplateLabel(
   texture.magFilter = THREE.LinearFilter
 
   const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(...deviceNameplateLayout.panelSize),
+    new THREE.PlaneGeometry(...panelSize),
     new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthTest: true }),
   )
   mesh.name = name
@@ -80,13 +81,9 @@ export function createDeviceNameplate(
   headerY: number,
   frontZ: number,
   detailZ: number,
+  panelSize: [number, number] = deviceNameplateLayout.panelSize,
 ) {
-  const header = createPanelWithBorder(
-    panelName,
-    deviceNameplateLayout.panelSize,
-    [x, headerY, frontZ],
-    0xffffff,
-  )
-  const headerLabel = createDeviceNameplateLabel(labelName, title, [x, headerY, detailZ])
+  const header = createPanelWithBorder(panelName, panelSize, [x, headerY, frontZ], 0xffffff)
+  const headerLabel = createDeviceNameplateLabel(labelName, title, [x, headerY, detailZ], panelSize)
   return { header, headerLabel }
 }

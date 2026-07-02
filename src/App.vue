@@ -95,7 +95,8 @@ const deviceInfos: Record<
   | 'other-analyzer'
   | 'particle-analyzer'
   | 'quality-control-unit'
-  | 'gas-cylinders',
+  | 'gas-cylinders'
+  | 'ups',
   DeviceInfo
 > = {
   'air-conditioner-1': {
@@ -137,6 +138,11 @@ const deviceInfos: Record<
     name: '标气瓶',
     status: '在线',
     temperature: 'SO₂ 4MPa / NO 1MPa / CO 2MPa',
+  },
+  ups: {
+    name: 'UPS',
+    status: '在线',
+    temperature: '市电正常 / 电池满电',
   },
   'gas-leak-screen': {
     name: '标气泄露',

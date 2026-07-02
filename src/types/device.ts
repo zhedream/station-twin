@@ -17,6 +17,7 @@ export type DeviceId =
   | 'particle-analyzer'
   | 'quality-control-unit'
   | 'gas-cylinders'
+  | 'ups'
 
 // 气体分析仪屏幕布局类型
 export type GasAnalyzerScreenLayout = 'single' | 'nox'
