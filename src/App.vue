@@ -96,7 +96,8 @@ const deviceInfos: Record<
   | 'particle-analyzer'
   | 'quality-control-unit'
   | 'gas-cylinders'
-  | 'ups',
+  | 'ups'
+  | 'voltage-stabilizer',
   DeviceInfo
 > = {
   'air-conditioner-1': {
@@ -143,6 +144,11 @@ const deviceInfos: Record<
     name: 'UPS',
     status: '在线',
     temperature: '市电正常 / 电池满电',
+  },
+  'voltage-stabilizer': {
+    name: '稳压电源',
+    status: '正常',
+    temperature: '210.5V / 5.6A / 室内电源正常',
   },
   'gas-leak-screen': {
     name: '标气泄露',
