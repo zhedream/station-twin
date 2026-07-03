@@ -6,6 +6,7 @@ import {
   createGasCylinders,
   createUps,
   createVoltageStabilizer,
+  createMainsPowerMonitor,
   createDeviceScreen,
   createQualityControlUnit,
   createParticleAnalyzer,
@@ -60,6 +61,7 @@ export async function createInsideSceneObjects(
     await createParticleAnalyzer(1.2, deviceInfos),
     await createGasAnalyzer(2.05, deviceInfos),
     await createOtherAnalyzer(2.9, deviceInfos),
+    createMainsPowerMonitor(-2.5, 1.28, deviceInfos),
     createDeviceScreen('gas-leak-screen', -1.6, deviceInfos),
     createDeviceScreen('temperature-humidity-screen', 1.6, deviceInfos),
   ]

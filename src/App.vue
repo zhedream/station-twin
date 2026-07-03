@@ -97,7 +97,8 @@ const deviceInfos: Record<
   | 'quality-control-unit'
   | 'gas-cylinders'
   | 'ups'
-  | 'voltage-stabilizer',
+  | 'voltage-stabilizer'
+  | 'mains-power-monitor',
   DeviceInfo
 > = {
   'air-conditioner-1': {
@@ -147,8 +148,13 @@ const deviceInfos: Record<
   },
   'voltage-stabilizer': {
     name: '稳压电源',
-    status: '正常',
+    status: '在线',
     temperature: '210.5V / 5.6A / 室内电源正常',
+  },
+  'mains-power-monitor': {
+    name: '市电',
+    status: '在线',
+    temperature: 'A 5.3A/226.7V · B 8.6A/223.1V · C 0.0A/235.3V',
   },
   'gas-leak-screen': {
     name: '标气泄露',
