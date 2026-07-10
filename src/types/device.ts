@@ -20,6 +20,13 @@ export type DeviceId =
   | 'ups'
   | 'voltage-stabilizer'
   | 'mains-power-monitor'
+  | 'security-camera-1'
+  | 'security-camera-2'
+  | 'ceiling-light-1'
+  | 'ceiling-light-2'
+  | 'smoke-detector-1'
+  | 'smoke-detector-2'
+  | 'sound-light-alarm'
 
 // 气体分析仪屏幕布局类型
 export type GasAnalyzerScreenLayout = 'single' | 'nox'

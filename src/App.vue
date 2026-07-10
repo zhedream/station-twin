@@ -98,7 +98,14 @@ const deviceInfos: Record<
   | 'gas-cylinders'
   | 'ups'
   | 'voltage-stabilizer'
-  | 'mains-power-monitor',
+  | 'mains-power-monitor'
+  | 'security-camera-1'
+  | 'security-camera-2'
+  | 'ceiling-light-1'
+  | 'ceiling-light-2'
+  | 'smoke-detector-1'
+  | 'smoke-detector-2'
+  | 'sound-light-alarm',
   DeviceInfo
 > = {
   'air-conditioner-1': {
@@ -155,6 +162,41 @@ const deviceInfos: Record<
     name: '市电',
     status: '在线',
     temperature: 'A 5.3A/226.7V · B 8.6A/223.1V · C 0.0A/235.3V',
+  },
+  'security-camera-1': {
+    name: '监控摄像头1',
+    status: '在线',
+    temperature: '录像中 / 云台正常',
+  },
+  'security-camera-2': {
+    name: '监控摄像头2',
+    status: '在线',
+    temperature: '录像中 / 云台正常',
+  },
+  'ceiling-light-1': {
+    name: '照明1',
+    status: '在线',
+    temperature: '开启 / 亮度正常',
+  },
+  'ceiling-light-2': {
+    name: '照明2',
+    status: '在线',
+    temperature: '开启 / 亮度正常',
+  },
+  'smoke-detector-1': {
+    name: '烟感1',
+    status: '在线',
+    temperature: '正常 / 无告警',
+  },
+  'smoke-detector-2': {
+    name: '烟感2',
+    status: '在线',
+    temperature: '正常 / 无告警',
+  },
+  'sound-light-alarm': {
+    name: '声光报警',
+    status: '在线',
+    temperature: '待命 / 消音关闭',
   },
   'gas-leak-screen': {
     name: '标气泄露',

@@ -49,6 +49,16 @@ type DeviceId =
   | 'other-analyzer'
   | 'gas-leak-screen'
   | 'temperature-humidity-screen'
+  | 'ups'
+  | 'voltage-stabilizer'
+  | 'mains-power-monitor'
+  | 'security-camera-1'
+  | 'security-camera-2'
+  | 'ceiling-light-1'
+  | 'ceiling-light-2'
+  | 'smoke-detector-1'
+  | 'smoke-detector-2'
+  | 'sound-light-alarm'
 ```
 
 ### DeviceInfoMap
@@ -266,6 +276,58 @@ function createDeviceScreen(
 - `deviceInfos`: 设备信息映射
 
 **返回**: Three.js Group 对象
+
+### createSecurityCamera
+
+创建天花板吊装安防摄像头
+
+```typescript
+function createSecurityCamera(
+  id: 'security-camera-1' | 'security-camera-2',
+  x: number,
+  z: number,
+  deviceInfos: DeviceInfoMap
+): THREE.Group
+```
+
+### createCeilingLight
+
+创建天花板嵌入式照明灯
+
+```typescript
+function createCeilingLight(
+  id: 'ceiling-light-1' | 'ceiling-light-2',
+  x: number,
+  z: number,
+  deviceInfos: DeviceInfoMap
+): THREE.Group
+```
+
+### createSmokeDetector
+
+创建天花板烟感报警器
+
+```typescript
+function createSmokeDetector(
+  id: 'smoke-detector-1' | 'smoke-detector-2',
+  x: number,
+  z: number,
+  deviceInfos: DeviceInfoMap
+): THREE.Group
+```
+
+### createSoundLightAlarm
+
+创建天花板声光报警器
+
+```typescript
+function createSoundLightAlarm(
+  id: 'sound-light-alarm',
+  x: number,
+  z: number,
+  deviceInfos: DeviceInfoMap
+): THREE.Group
+```
 
 ## 场景 API
 

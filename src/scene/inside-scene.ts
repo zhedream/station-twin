@@ -7,6 +7,10 @@ import {
   createUps,
   createVoltageStabilizer,
   createMainsPowerMonitor,
+  createSecurityCamera,
+  createCeilingLight,
+  createSmokeDetector,
+  createSoundLightAlarm,
   createDeviceScreen,
   createQualityControlUnit,
   createParticleAnalyzer,
@@ -62,6 +66,15 @@ export async function createInsideSceneObjects(
     await createGasAnalyzer(2.05, deviceInfos),
     await createOtherAnalyzer(2.9, deviceInfos),
     createMainsPowerMonitor(-2.5, 1.28, deviceInfos),
+    // 对角墙角吊装，距墙约 0.35
+    createSecurityCamera('security-camera-1', 3.3, 1.3, deviceInfos),
+    createSecurityCamera('security-camera-2', -3.3, -1.3, deviceInfos),
+    // 天花板一条线均匀布局（房间中线）：照明 — 烟感 — 声光报警 — 烟感 — 照明
+    createCeilingLight('ceiling-light-1', -1.6, 0, deviceInfos),
+    createSmokeDetector('smoke-detector-1', -0.8, 0, deviceInfos),
+    createSoundLightAlarm('sound-light-alarm', 0, 0, deviceInfos),
+    createSmokeDetector('smoke-detector-2', 0.8, 0, deviceInfos),
+    createCeilingLight('ceiling-light-2', 1.6, 0, deviceInfos),
     createDeviceScreen('gas-leak-screen', -1.6, deviceInfos),
     createDeviceScreen('temperature-humidity-screen', 1.6, deviceInfos),
   ]

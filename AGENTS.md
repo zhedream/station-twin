@@ -57,7 +57,7 @@ station-twin/
 │   │   ├── texture.ts              # 纹理处理
 │   │   └── layout.ts               # 布局计算
 │   │
-│   └── devices/                     # 设备模型 (891 行)
+│   └── devices/                     # 设备模型
 │       ├── index.ts                # 统一导出
 │       ├── air-conditioner.ts      # 空调
 │       ├── exhaust-fan.ts          # 排风扇
@@ -66,7 +66,14 @@ station-twin/
 │       ├── quality-control-unit.ts # 质控单元
 │       ├── particle-analyzer.ts    # 颗粒物分析仪
 │       ├── gas-analyzer.ts         # 气体分析仪
-│       └── other-analyzer.ts       # 其他分析仪
+│       ├── other-analyzer.ts       # 其他分析仪
+│       ├── ups.ts                  # UPS
+│       ├── voltage-stabilizer.ts   # 稳压电源
+│       ├── mains-power-monitor.ts  # 市电监测
+│       ├── security-camera.ts      # 安防摄像头
+│       ├── ceiling-light.ts        # 天花板照明
+│       ├── smoke-detector.ts       # 烟感报警
+│       └── sound-light-alarm.ts    # 声光报警
 │
 ├── docs/                            # 文档目录
 │   ├── 需求.md                      # 需求文档
@@ -275,20 +282,27 @@ createCanvasWithDpr(metrics): HTMLCanvasElement
 getAnalyzerBodyLayoutMetrics(headerY): AnalyzerBodyLayoutMetrics
 ```
 
-#### 7. **devices/** (设备模型, 891 行)
+#### 7. **devices/** (设备模型)
 
 **职责**: 所有设备 3D 模型创建
 
 **设备列表**:
 
-1. `air-conditioner.ts` - 空调 (60 行)
-2. `exhaust-fan.ts` - 排风扇 (98 行)
-3. `gas-cylinders.ts` - 标气瓶组 (149 行)
-4. `device-screen.ts` - 设备屏幕 (29 行)
-5. `quality-control-unit.ts` - 质控单元 (115 行)
-6. `particle-analyzer.ts` - 颗粒物分析仪 (156 行)
-7. `gas-analyzer.ts` - 气体分析仪 (145 行)
-8. `other-analyzer.ts` - 其他分析仪 (129 行)
+1. `air-conditioner.ts` - 空调
+2. `exhaust-fan.ts` - 排风扇
+3. `gas-cylinders.ts` - 标气瓶组
+4. `device-screen.ts` - 设备屏幕
+5. `quality-control-unit.ts` - 质控单元
+6. `particle-analyzer.ts` - 颗粒物分析仪
+7. `gas-analyzer.ts` - 气体分析仪
+8. `other-analyzer.ts` - 其他分析仪
+9. `ups.ts` - UPS
+10. `voltage-stabilizer.ts` - 稳压电源
+11. `mains-power-monitor.ts` - 市电监测
+12. `security-camera.ts` - 安防摄像头（天花板吊装）
+13. `ceiling-light.ts` - 天花板照明灯
+14. `smoke-detector.ts` - 烟感报警器
+15. `sound-light-alarm.ts` - 声光报警器
 
 **函数签名模式**:
 
