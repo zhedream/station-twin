@@ -66,9 +66,10 @@ export async function createInsideSceneObjects(
     await createGasAnalyzer(2.05, deviceInfos),
     await createOtherAnalyzer(2.9, deviceInfos),
     createMainsPowerMonitor(-2.5, 1.28, deviceInfos),
-    // 对角墙角吊装，距墙约 0.35
-    createSecurityCamera('security-camera-1', 3.3, 1.3, deviceInfos),
-    createSecurityCamera('security-camera-2', -3.3, -1.3, deviceInfos),
+    // 左右侧墙高位、前后错位；镜头朝向室内中央设备区
+    // 右摄像头：右侧墙靠后；左摄像头：左侧墙靠前
+    createSecurityCamera('security-camera-1', 3.52, -1.15, deviceInfos, -Math.PI / 2),
+    createSecurityCamera('security-camera-2', -3.52, 1.15, deviceInfos, Math.PI / 2),
     // 天花板一条线均匀布局（房间中线）：照明 — 烟感 — 声光报警 — 烟感 — 照明
     createCeilingLight('ceiling-light-1', -1.6, 0, deviceInfos),
     createSmokeDetector('smoke-detector-1', -0.8, 0, deviceInfos),

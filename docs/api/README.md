@@ -286,9 +286,12 @@ function createSecurityCamera(
   id: 'security-camera-1' | 'security-camera-2',
   x: number,
   z: number,
-  deviceInfos: DeviceInfoMap
+  deviceInfos: DeviceInfoMap,
+  yaw?: number
 ): THREE.Group
 ```
+
+`yaw` 为绕 Y 轴朝向（弧度），默认 `0`（镜头朝 +Z）。左右墙安装时分别使用 `±Math.PI/2` 朝向室内。
 
 ### createCeilingLight
 
