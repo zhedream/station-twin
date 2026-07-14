@@ -20,6 +20,7 @@ export type DeviceId =
   | 'ups'
   | 'voltage-stabilizer'
   | 'mains-power-monitor'
+  | 'sampling-manifold'
   | 'security-camera-1'
   | 'security-camera-2'
   | 'ceiling-light-1'

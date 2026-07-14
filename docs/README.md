@@ -50,6 +50,7 @@ AGENTS 是 AI Agent 的文档，用于指导 AI Agent 如何使用和开发。
   - [DOM 纹理](three/dom-ui.md) - DOM 转纹理技术
   - [材质光照](three/material-lighting.md) - 材质和光照配置
   - [Geometry 几何体](three/geometry.md) - Box / Plane / Sphere / Cylinder 及常用扩展
+  - [路径与曲线 Curve / Path](three/curve-path.md) - Shape、CatmullRomCurve3（扇叶 / 软管）及相关扩展
   - [设备铭牌与 PlaneGeometry](three/device-nameplate.md) - 铭牌实现、背面剔除、双面方案选型
   - [相机控制系统](three/camera-controls.md) - OrbitControls、键盘控制、坐标系
 
@@ -77,6 +78,7 @@ docs/
 │   ├── dom-ui.md                 # DOM 纹理技术
 │   ├── material-lighting.md      # 材质光照
 │   ├── geometry.md               # Geometry 几何体
+│   ├── curve-path.md             # 路径与曲线 Curve / Path
 │   ├── device-nameplate.md       # 设备铭牌与 PlaneGeometry
 │   └── camera-controls.md        # 相机控制系统
 ├── refactor-progress.md          # 重构进度

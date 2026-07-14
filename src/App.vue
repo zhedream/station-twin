@@ -99,6 +99,7 @@ const deviceInfos: Record<
   | 'ups'
   | 'voltage-stabilizer'
   | 'mains-power-monitor'
+  | 'sampling-manifold'
   | 'security-camera-1'
   | 'security-camera-2'
   | 'ceiling-light-1'
@@ -162,6 +163,11 @@ const deviceInfos: Record<
     name: '市电',
     status: '在线',
     temperature: 'A 5.3A/226.7V · B 8.6A/223.1V · C 0.0A/235.3V',
+  },
+  'sampling-manifold': {
+    name: '采样总管',
+    status: '在线',
+    temperature: '流量 5.8L/min · 温度 23.2°C · 压力 0.12MPa',
   },
   'security-camera-1': {
     name: '监控摄像头1',

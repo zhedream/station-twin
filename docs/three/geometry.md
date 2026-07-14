@@ -168,9 +168,11 @@ new THREE.CylinderGeometry(0.02, 0.04, 0.05, 24)
 | `ConeGeometry` | 圆锥 | 照明光锥示意（半透明） |
 | `ShapeGeometry` | 任意 2D 路径挤成面 | 排风扇扇叶（`Shape` 轮廓） |
 | `LatheGeometry` | 轮廓绕 Y 轴旋转成型 | 花瓶/鼓形壳；**开口轮廓易法线反、看起来穿膜**，慎用 |
-| `TubeGeometry` | 沿路径的圆管 | 走线、采样管（后续管线可用） |
-| `ExtrudeGeometry` | 2D 形状拉伸成 3D | 有厚度的自定义截面 |
+| `TubeGeometry` | 沿路径的圆管 | 采样总管软管（`CatmullRomCurve3` + Tube） |
+| `ExtrudeGeometry` | 2D 形状拉伸成 3D | 小风扇叶片/外圈、摄像头面板 |
 | `BufferGeometry` | 底层通用几何 | 自定义顶点；或合并优化 |
+
+`Shape`、`CatmullRomCurve3` 本身不是 Geometry，属于**路径层**。详见：[路径与曲线 Curve / Path](curve-path.md)。
 
 选型口诀：
 
@@ -182,6 +184,7 @@ new THREE.CylinderGeometry(0.02, 0.04, 0.05, 24)
 圆片 → Circle
 环 → Ring / Torus
 复杂轮廓 → Shape / Extrude / 直接上 glTF
+弯管软管 → CatmullRomCurve3 + TubeGeometry
 ```
 
 ---
@@ -196,6 +199,7 @@ new THREE.CylinderGeometry(0.02, 0.04, 0.05, 24)
 
 ## 相关文档
 
+- [路径与曲线 Curve / Path](curve-path.md) — Shape、CatmullRomCurve3（扇叶 / 软管）
 - [场景图与 HTML/SVG 类比](scene-graph.md)
 - [材质与光照](material-lighting.md)
 - [设备铭牌与 PlaneGeometry](device-nameplate.md)
