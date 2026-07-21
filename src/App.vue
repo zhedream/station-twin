@@ -102,6 +102,8 @@ const deviceInfos: Record<
   | 'sampling-manifold'
   | 'security-camera-1'
   | 'security-camera-2'
+  | 'roof-camera-1'
+  | 'roof-camera-2'
   | 'ceiling-light-1'
   | 'ceiling-light-2'
   | 'smoke-detector-1'
@@ -179,6 +181,16 @@ const deviceInfos: Record<
     status: '在线',
     temperature: '录像中 / 云台正常',
   },
+  'roof-camera-1': {
+    name: '屋顶摄像头1',
+    status: '在线',
+    temperature: '录像中 / 云台正常',
+  },
+  'roof-camera-2': {
+    name: '屋顶摄像头2',
+    status: '在线',
+    temperature: '录像中 / 云台正常',
+  },
   'ceiling-light-1': {
     name: '照明1',
     status: '在线',
@@ -239,10 +251,20 @@ function clearScene() {
 // 构建 外部场景
 function buildOutsideScene() {
   clearScene()
-  const { station, ground, path, backgroundColor } = createOutsideSceneObjects()
+  deviceObjects.clear() // 清空设备对象映射
+
+  const { station, ground, path, devices, backgroundColor } = createOutsideSceneObjects(deviceInfos)
   scene.background = backgroundColor
-  scene.add(ground, station, path)
-  clickableObjects.push(station)
+  scene.add(ground, station, path, ...devices)
+
+  // 收集设备对象（外部场景双击定位可用）
+  devices.forEach((device) => {
+    if (device.name && device.userData.kind === 'device') {
+      deviceObjects.set(device.name, device)
+    }
+  })
+
+  clickableObjects.push(station, ...devices)
   applyCameraView('outside', camera, controls, cameraViews)
 }
 

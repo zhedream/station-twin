@@ -71,6 +71,7 @@ station-twin/
 │       ├── voltage-stabilizer.ts   # 稳压电源
 │       ├── mains-power-monitor.ts  # 市电监测
 │       ├── security-camera.ts      # 安防摄像头
+│       ├── roof-camera.ts          # 屋顶摄像头
 │       ├── ceiling-light.ts        # 天花板照明
 │       ├── smoke-detector.ts       # 烟感报警
 │       └── sound-light-alarm.ts    # 声光报警
@@ -300,9 +301,10 @@ getAnalyzerBodyLayoutMetrics(headerY): AnalyzerBodyLayoutMetrics
 10. `voltage-stabilizer.ts` - 稳压电源
 11. `mains-power-monitor.ts` - 市电监测
 12. `security-camera.ts` - 安防摄像头（天花板吊装）
-13. `ceiling-light.ts` - 天花板照明灯
-14. `smoke-detector.ts` - 烟感报警器
-15. `sound-light-alarm.ts` - 声光报警器
+13. `roof-camera.ts` - 屋顶摄像头（立杆式，屋顶对角 ×2，内外场景一致可点击）
+14. `ceiling-light.ts` - 天花板照明灯
+15. `smoke-detector.ts` - 烟感报警器
+16. `sound-light-alarm.ts` - 声光报警器
 
 **函数签名模式**:
 

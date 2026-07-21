@@ -23,6 +23,8 @@ export type DeviceId =
   | 'sampling-manifold'
   | 'security-camera-1'
   | 'security-camera-2'
+  | 'roof-camera-1'
+  | 'roof-camera-2'
   | 'ceiling-light-1'
   | 'ceiling-light-2'
   | 'smoke-detector-1'

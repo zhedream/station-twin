@@ -9,6 +9,7 @@ import {
   createMainsPowerMonitor,
   createSamplingManifold,
   createSecurityCamera,
+  createRoofCamera,
   createCeilingLight,
   createSmokeDetector,
   createSoundLightAlarm,
@@ -72,6 +73,9 @@ export async function createInsideSceneObjects(
     // 右摄像头：右侧墙靠后；左摄像头：左侧墙靠前
     createSecurityCamera('security-camera-1', 3.52, -1.15, deviceInfos, -Math.PI / 2),
     createSecurityCamera('security-camera-2', -3.52, 1.15, deviceInfos, Math.PI / 2),
+    // 屋顶对角立杆球机（左后 + 右前，镜头朝站内中央；与外部场景坐标/朝向一致）
+    createRoofCamera('roof-camera-1', -3.9, -1.9, deviceInfos, Math.atan2(3.9, 1.9)),
+    createRoofCamera('roof-camera-2', 3.9, 1.9, deviceInfos, Math.atan2(-3.9, -1.9)),
     // 天花板一条线均匀布局（房间中线）：照明 — 烟感 — 声光报警 — 烟感 — 照明
     createCeilingLight('ceiling-light-1', -1.6, 0, deviceInfos),
     createSmokeDetector('smoke-detector-1', -0.8, 0, deviceInfos),
