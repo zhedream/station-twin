@@ -30,6 +30,7 @@ export type DeviceId =
   | 'smoke-detector-1'
   | 'smoke-detector-2'
   | 'sound-light-alarm'
+  | 'access-control'
 
 // 气体分析仪屏幕布局类型
 export type GasAnalyzerScreenLayout = 'single' | 'nox'

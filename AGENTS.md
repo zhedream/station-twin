@@ -74,7 +74,8 @@ station-twin/
 │       ├── roof-camera.ts          # 屋顶摄像头
 │       ├── ceiling-light.ts        # 天花板照明
 │       ├── smoke-detector.ts       # 烟感报警
-│       └── sound-light-alarm.ts    # 声光报警
+│       ├── sound-light-alarm.ts    # 声光报警
+│       └── access-control.ts       # 门禁电子屏幕（右侧墙壁挂）
 │
 ├── docs/                            # 文档目录
 │   ├── 需求.md                      # 需求文档
@@ -305,6 +306,7 @@ getAnalyzerBodyLayoutMetrics(headerY): AnalyzerBodyLayoutMetrics
 14. `ceiling-light.ts` - 天花板照明灯
 15. `smoke-detector.ts` - 烟感报警器
 16. `sound-light-alarm.ts` - 声光报警器
+17. `access-control.ts` - 门禁电子屏幕（右侧墙壁挂，屏幕朝向室内）
 
 **函数签名模式**:
 

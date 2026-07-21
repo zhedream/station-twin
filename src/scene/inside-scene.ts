@@ -13,6 +13,7 @@ import {
   createCeilingLight,
   createSmokeDetector,
   createSoundLightAlarm,
+  createAccessControl,
   createDeviceScreen,
   createQualityControlUnit,
   createParticleAnalyzer,
@@ -80,6 +81,8 @@ export async function createInsideSceneObjects(
     createCeilingLight('ceiling-light-1', -1.6, 0, deviceInfos),
     createSmokeDetector('smoke-detector-1', -0.8, 0, deviceInfos),
     createSoundLightAlarm('sound-light-alarm', 0, 0, deviceInfos),
+    // 门禁电子屏幕：右侧墙靠前（入口侧），屏幕朝向室内
+    createAccessControl(3.62, 1.2, deviceInfos),
     createSmokeDetector('smoke-detector-2', 0.8, 0, deviceInfos),
     createCeilingLight('ceiling-light-2', 1.6, 0, deviceInfos),
     createDeviceScreen('gas-leak-screen', -1.6, deviceInfos),

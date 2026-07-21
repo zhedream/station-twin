@@ -108,7 +108,8 @@ const deviceInfos: Record<
   | 'ceiling-light-2'
   | 'smoke-detector-1'
   | 'smoke-detector-2'
-  | 'sound-light-alarm',
+  | 'sound-light-alarm'
+  | 'access-control',
   DeviceInfo
 > = {
   'air-conditioner-1': {
@@ -215,6 +216,11 @@ const deviceInfos: Record<
     name: '声光报警',
     status: '在线',
     temperature: '待命 / 消音关闭',
+  },
+  'access-control': {
+    name: '门禁',
+    status: '在线',
+    temperature: '刷脸/刷卡 正常 · 门锁关闭',
   },
   'gas-leak-screen': {
     name: '标气泄露',
